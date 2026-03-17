@@ -71,7 +71,7 @@ def parse_openalex_work(work: dict, domain: str) -> dict:
         arxiv_id = re.sub(r'v\d+$', '', arxiv_id.strip()) or None
 
     return {
-        "id": work["id"],
+        "id": work.get("id", ""),
         "title": (work.get("title") or "").strip(),
         "authors": [
             a["author"]["display_name"]
@@ -91,7 +91,7 @@ def parse_openalex_work(work: dict, domain: str) -> dict:
         "source": "openalex",
         "doi": ids.get("doi"),
         "primary_category": concepts[0]["display_name"] if concepts else "",
-        "openalex_id": work["id"],   # e.g. "https://openalex.org/W2741809807"
+        "openalex_id": work.get("id"),   # e.g. "https://openalex.org/W2741809807"
     }
 
 
