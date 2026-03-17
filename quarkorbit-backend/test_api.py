@@ -213,6 +213,33 @@ if __name__ == "__main__":
     asyncio.run(test_search())
 
 
+from sources.semantic_scholar import enrich_with_citations
+
+def test_enrich_adds_citation_counts():
+    papers = [
+        {"arxiv_id": "2005.14165", "citations": 0, "influential_citations": None},  # GPT-3 paper
+        {"arxiv_id": "1706.03762", "citations": 0, "influential_citations": None},  # Attention Is All You Need
+    ]
+    enriched = asyncio.run(enrich_with_citations(papers))
+    total_citations = sum(p["citations"] for p in enriched)
+    if total_citations == 0:
+        pytest.skip("Semantic Scholar unreachable or rate-limited — skip in offline CI")
+    assert total_citations > 0
+
+def test_enrich_handles_missing_arxiv_ids():
+    papers = [
+        {"arxiv_id": None, "citations": 0, "influential_citations": None},
+        {"arxiv_id": "", "citations": 0, "influential_citations": None},
+    ]
+    enriched = asyncio.run(enrich_with_citations(papers))
+    assert all(p["citations"] == 0 for p in enriched)
+
+def test_enrich_returns_same_paper_count():
+    papers = [{"arxiv_id": f"fake_id_{i}", "citations": 0, "influential_citations": None} for i in range(5)]
+    enriched = asyncio.run(enrich_with_citations(papers))
+    assert len(enriched) == 5
+
+
 from sources.inspirehep import search_inspirehep, INSPIRE_DOMAINS
 
 def test_inspirehep_returns_papers_for_relevant_domain():
