@@ -416,3 +416,53 @@ def test_search_includes_openalex_source():
         "Expected at least one OpenAlex paper in results"
     # All papers must have the openalex_id key (even if None)
     assert all("openalex_id" in p for p in data["papers"])
+
+
+def test_related_endpoint_requires_openalex_id():
+    r = client.get("/api/related")
+    assert r.status_code == 422  # FastAPI validation error — missing required param
+
+
+def test_related_endpoint_returns_papers():
+    # Get a search result with openalex_id first
+    r = client.get("/api/search?q=quantum&domain=quantum&max_results=10")
+    assert r.status_code == 200
+    oa_paper = next(
+        (p for p in r.json()["papers"] if p.get("openalex_id")), None
+    )
+    if oa_paper is None:
+        pytest.skip("No OpenAlex papers available")
+    r2 = client.get(f"/api/related?openalex_id={oa_paper['openalex_id']}")
+    assert r2.status_code in (200, 404, 503)
+    if r2.status_code == 200:
+        data = r2.json()
+        assert "papers" in data
+        assert "total" in data
+
+
+def test_trending_endpoint():
+    r = client.get("/api/trending?domain=quantum")
+    assert r.status_code in (200, 503)
+    if r.status_code == 200:
+        data = r.json()
+        assert "papers" in data
+        assert "window" in data
+        assert "sources_used" in data
+
+
+def test_trending_endpoint_default_domain():
+    r = client.get("/api/trending")
+    assert r.status_code in (200, 503)
+
+
+def test_trending_paper_schema():
+    r = client.get("/api/trending?domain=astronomy")
+    if r.status_code != 200:
+        pytest.skip("OpenAlex unavailable or no trending results")
+    papers = r.json()["papers"]
+    if not papers:
+        pytest.skip("No trending papers returned")
+    p = papers[0]
+    for field in ["id", "title", "authors", "citations", "source", "openalex_id"]:
+        assert field in p, f"Missing field: {field}"
+    assert p["source"] == "openalex"

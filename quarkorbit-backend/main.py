@@ -230,3 +230,141 @@ async def search_papers(
         "sources_used": sources_used,
         "facets": _build_facets(papers),
     }
+
+
+@app.get("/api/related")
+async def related_papers(
+    openalex_id: str = Query(..., description="OpenAlex work ID (full URL or bare W-ID)"),
+):
+    """Return papers related to a given OpenAlex work."""
+    # Normalize: strip URL prefix
+    bare_id = openalex_id.replace("https://openalex.org/", "").strip()
+    if not bare_id:
+        raise HTTPException(status_code=400, detail="openalex_id is required")
+
+    # Step 1: Fetch related_works list
+    try:
+        async with httpx.AsyncClient(
+            timeout=10.0, headers=OPENALEX_HEADERS
+        ) as client:
+            r = await client.get(
+                f"https://api.openalex.org/works/{bare_id}",
+                params={"select": "related_works"},
+            )
+            r.raise_for_status()
+            related_ids = r.json().get("related_works", [])[:10]
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"OpenAlex unavailable: {exc}"
+        )
+
+    if not related_ids:
+        raise HTTPException(status_code=404, detail="No related works found")
+
+    # Step 2: Batch-fetch full metadata
+    bare_ids = [u.split("/")[-1] for u in related_ids]
+    filter_str = "openalex:" + "|".join(bare_ids)
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=10.0, headers=OPENALEX_HEADERS
+        ) as client:
+            r = await client.get(
+                "https://api.openalex.org/works",
+                params={
+                    "filter": filter_str,
+                    "select": OPENALEX_SELECT,
+                    "per-page": 10,
+                },
+            )
+            r.raise_for_status()
+            works = r.json().get("results", [])
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"OpenAlex unavailable: {exc}"
+        )
+
+    papers = []
+    for work in works:
+        try:
+            p = parse_openalex_work(work, "")
+            if p["title"]:
+                papers.append(p)
+        except Exception:
+            continue
+
+    return {"papers": papers, "total": len(papers)}
+
+
+@app.get("/api/trending")
+async def trending_papers(
+    domain: str = Query("quantum", description="Research domain"),
+):
+    """Return papers with highest citation velocity over the past ~12 months."""
+    if domain not in DOMAIN_CONFIG:
+        domain = "quantum"
+
+    concept_ids = OPENALEX_CONCEPTS.get(domain, [])
+
+    # Rolling window: Jan 1 of last year → today (never stale)
+    window_start = (
+        (date.today().replace(month=1, day=1) - timedelta(days=365))
+        .strftime("%Y-%m-%d")
+    )
+
+    filters = [f"from_publication_date:{window_start}"]
+    if concept_ids:
+        filters.append("concepts.id:" + "|".join(concept_ids))
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=10.0, headers=OPENALEX_HEADERS
+        ) as client:
+            r = await client.get(
+                "https://api.openalex.org/works",
+                params={
+                    "filter": ",".join(filters),
+                    "sort": "cited_by_count:desc",
+                    "select": OPENALEX_TRENDING_SELECT,  # includes counts_by_year
+                    "per-page": 50,
+                },
+            )
+            r.raise_for_status()
+            works = r.json().get("results", [])
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"OpenAlex unavailable: {exc}"
+        )
+
+    current_year = date.today().year
+
+    def _velocity(counts_by_year: list) -> float:
+        this_year = next(
+            (c["cited_by_count"] for c in counts_by_year if c["year"] == current_year), 0
+        )
+        last_year = next(
+            (c["cited_by_count"] for c in counts_by_year if c["year"] == current_year - 1), 0
+        )
+        return this_year + last_year * 0.5
+
+    papers = []
+    for work in works:
+        try:
+            p = parse_openalex_work(work, domain)
+            if p["title"]:
+                p["_velocity"] = _velocity(work.get("counts_by_year") or [])
+                papers.append(p)
+        except Exception:
+            continue
+
+    papers.sort(key=lambda p: p["_velocity"], reverse=True)
+    for p in papers:
+        p.pop("_velocity", None)
+
+    return {
+        "papers": papers[:20],
+        "total": min(len(papers), 20),
+        "domain": domain,
+        "window": f"{window_start}/present",
+        "sources_used": ["openalex"],
+    }
