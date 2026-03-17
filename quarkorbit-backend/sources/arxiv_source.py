@@ -5,9 +5,12 @@ to avoid blocking the FastAPI event loop.
 """
 
 import asyncio
+import logging
 from datetime import date
 from typing import Optional
 import arxiv
+
+logger = logging.getLogger(__name__)
 
 
 DOMAIN_CATEGORIES = {
@@ -36,36 +39,40 @@ def _build_query(query: str, domain: str, year_from: Optional[int], year_to: Opt
 
 
 def _fetch_sync(query: str, max_results: int) -> list:
-    client = arxiv.Client(num_retries=3, delay_seconds=3.0)
-    search = arxiv.Search(
-        query=query,
-        max_results=max_results,
-        sort_by=arxiv.SortCriterion.Relevance,
-    )
-    papers = []
-    for result in client.results(search):
-        arxiv_id = result.entry_id.split("/")[-1]
-        pdf_url = next(
-            (str(l.href) for l in result.links if "pdf" in str(l.href)),
-            ""
+    try:
+        client = arxiv.Client(num_retries=3, delay_seconds=3.0)
+        search = arxiv.Search(
+            query=query,
+            max_results=max_results,
+            sort_by=arxiv.SortCriterion.Relevance,
         )
-        papers.append({
-            "id": result.entry_id,
-            "title": result.title.replace("\n", " ").strip(),
-            "authors": [a.name for a in result.authors],
-            "summary": result.summary.replace("\n", " ").strip(),
-            "published": result.published.strftime("%Y-%m-%d") if result.published else "",
-            "categories": result.categories,
-            "pdf_url": pdf_url,
-            "arxiv_id": arxiv_id,
-            "domain": "",  # filled by caller
-            "citations": 0,
-            "influential_citations": None,
-            "source": "arxiv",
-            "doi": result.doi,
-            "primary_category": result.primary_category,
-        })
-    return papers
+        papers = []
+        for result in client.results(search):
+            arxiv_id = result.entry_id.split("/")[-1]
+            pdf_url = next(
+                (str(l.href) for l in result.links if "pdf" in str(l.href)),
+                ""
+            )
+            papers.append({
+                "id": result.entry_id,
+                "title": result.title.replace("\n", " ").strip(),
+                "authors": [a.name for a in result.authors],
+                "summary": result.summary.replace("\n", " ").strip(),
+                "published": result.published.strftime("%Y-%m-%d") if result.published else "",
+                "categories": result.categories,
+                "pdf_url": pdf_url,
+                "arxiv_id": arxiv_id,
+                "domain": "",  # filled by caller
+                "citations": 0,
+                "influential_citations": None,
+                "source": "arxiv",
+                "doi": result.doi,
+                "primary_category": result.primary_category,
+            })
+        return papers
+    except Exception as exc:
+        logger.warning("arXiv fetch failed: %s", exc)
+        return []
 
 
 async def search_arxiv(
