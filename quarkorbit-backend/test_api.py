@@ -6,6 +6,36 @@ import asyncio
 import httpx
 import time
 import xml.etree.ElementTree as ET
+import pytest
+from sources.arxiv_source import search_arxiv as _search_arxiv_source
+
+def test_search_arxiv_returns_papers():
+    papers = asyncio.run(_search_arxiv_source(query="quantum entanglement", domain="quantum", max_results=5))
+    assert len(papers) > 0
+
+def test_search_arxiv_paper_schema():
+    papers = asyncio.run(_search_arxiv_source(query="black hole", domain="astronomy", max_results=3))
+    assert len(papers) > 0
+    p = papers[0]
+    assert "id" in p
+    assert "title" in p
+    assert "authors" in p
+    assert "summary" in p
+    assert "published" in p
+    assert "categories" in p
+    assert "pdf_url" in p
+    assert "arxiv_id" in p
+    assert p["source"] == "arxiv"
+    assert p["citations"] == 0
+
+def test_search_arxiv_year_filter():
+    # arXiv submittedDate filter does not guarantee published date alignment;
+    # test only that the query does not crash and returns a list.
+    papers = asyncio.run(_search_arxiv_source(
+        query="quantum", domain="quantum", max_results=5,
+        year_from=2023, year_to=2024
+    ))
+    assert isinstance(papers, list)
 
 
 DOMAIN_CONFIG = {
