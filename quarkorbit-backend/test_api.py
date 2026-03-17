@@ -384,7 +384,7 @@ def test_search_paper_has_required_fields():
                   "pdf_url", "arxiv_id", "domain", "citations", "source",
                   "doi", "primary_category", "influential_citations"]:
         assert field in p, f"Missing field: {field}"
-    assert p["source"] in ("arxiv", "inspirehep")
+    assert p["source"] in ("arxiv", "inspirehep", "openalex")
 
 def test_search_blank_query_returns_400():
     r = client.get("/api/search?q=&domain=quantum")
@@ -406,3 +406,13 @@ def test_domains_endpoint():
 def test_stats_endpoint():
     r = client.get("/api/stats")
     assert r.status_code == 200
+
+def test_search_includes_openalex_source():
+    r = client.get("/api/search?q=quantum+entanglement&domain=quantum&max_results=10")
+    assert r.status_code == 200
+    data = r.json()
+    # At least one paper should have openalex_id set
+    assert any(p.get("openalex_id") for p in data["papers"]), \
+        "Expected at least one OpenAlex paper in results"
+    # All papers must have the openalex_id key (even if None)
+    assert all("openalex_id" in p for p in data["papers"])

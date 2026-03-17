@@ -7,7 +7,8 @@ Zero API keys required.
 import asyncio
 import logging
 import time
-from datetime import date
+import httpx
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -16,6 +17,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sources.arxiv_source import search_arxiv
 from sources.inspirehep import search_inspirehep
 from sources.semantic_scholar import enrich_with_citations
+from sources.openalex import (
+    search_openalex,
+    parse_openalex_work,
+    OPENALEX_CONCEPTS,
+    OPENALEX_HEADERS,
+    OPENALEX_SELECT,
+    OPENALEX_TRENDING_SELECT,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -156,22 +165,15 @@ async def search_papers(
     start_time = time.time()
 
     # --- Parallel fan-out ---
-    arxiv_results, inspire_results = await asyncio.gather(
+    arxiv_results, inspire_results, openalex_results = await asyncio.gather(
         search_arxiv(q, domain, max_results, year_from, year_to),
         search_inspirehep(q, domain, max_results, year_from, year_to),
+        search_openalex(q, domain, max_results, year_from, year_to),
         return_exceptions=True,
     )
 
     papers = []
     sources_used = []
-
-    if isinstance(arxiv_results, Exception):
-        logger.warning("arXiv search failed: %s", arxiv_results)
-        arxiv_results = []
-    else:
-        if arxiv_results:
-            sources_used.append("arxiv")
-    papers.extend(arxiv_results or [])
 
     if isinstance(inspire_results, Exception):
         logger.warning("INSPIRE-HEP search failed: %s", inspire_results)
@@ -180,6 +182,22 @@ async def search_papers(
         if inspire_results:
             sources_used.append("inspirehep")
     papers.extend(inspire_results or [])
+
+    if isinstance(openalex_results, Exception):
+        logger.warning("OpenAlex search failed: %s", openalex_results)
+        openalex_results = []
+    else:
+        if openalex_results:
+            sources_used.append("openalex")
+    papers.extend(openalex_results or [])
+
+    if isinstance(arxiv_results, Exception):
+        logger.warning("arXiv search failed: %s", arxiv_results)
+        arxiv_results = []
+    else:
+        if arxiv_results:
+            sources_used.append("arxiv")
+    papers.extend(arxiv_results or [])
 
     # If both sources failed/empty, return 503
     if not papers:

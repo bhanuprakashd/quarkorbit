@@ -68,6 +68,7 @@ def _fetch_sync(query: str, max_results: int) -> list:
                 "source": "arxiv",
                 "doi": result.doi,
                 "primary_category": result.primary_category,
+                "openalex_id": None,
             })
         return papers
     except Exception as exc:

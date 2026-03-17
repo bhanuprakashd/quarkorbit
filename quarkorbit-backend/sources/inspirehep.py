@@ -73,6 +73,7 @@ def _parse_paper(hit: dict, domain: str) -> dict:
         "source": "inspirehep",
         "doi": doi or None,
         "primary_category": categories[0] if categories else "",
+        "openalex_id": None,
     }
 
 
