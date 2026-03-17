@@ -94,9 +94,9 @@ async def search_inspirehep(
         "size": min(max_results, 25),
         "page": 1,
     }
-    if year_from:
+    if year_from is not None:
         params["q"] += f" AND date>={year_from}"
-    if year_to:
+    if year_to is not None:
         params["q"] += f" AND date<={year_to}"
 
     try:

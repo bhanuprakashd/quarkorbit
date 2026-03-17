@@ -270,3 +270,8 @@ def test_inspirehep_parses_mock_response():
     assert p["arxiv_id"] == "2101.00001"
     assert p["citations"] == 42
     assert p["source"] == "inspirehep"
+    assert p["id"] == "inspirehep:12345"
+    assert p["doi"] == "10.1234/test"
+    assert p["domain"] == "cosmology"
+    assert p["primary_category"] == "Astrophysics"
+    assert p["influential_citations"] is None
