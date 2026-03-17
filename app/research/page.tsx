@@ -68,7 +68,7 @@ export default function ResearchSearchPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [yearFrom, yearTo]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
