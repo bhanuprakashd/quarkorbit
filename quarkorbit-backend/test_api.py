@@ -211,3 +211,62 @@ async def test_search():
 
 if __name__ == "__main__":
     asyncio.run(test_search())
+
+
+from sources.inspirehep import search_inspirehep, INSPIRE_DOMAINS
+
+def test_inspirehep_returns_papers_for_relevant_domain():
+    papers = asyncio.run(search_inspirehep(query="black hole", domain="cosmology", max_results=5))
+    if len(papers) == 0:
+        pytest.skip("No results — network or INSPIRE availability issue")
+    assert len(papers) > 0
+
+def test_inspirehep_paper_schema():
+    papers = asyncio.run(search_inspirehep(query="quantum gravity", domain="quantum", max_results=3))
+    if len(papers) == 0:
+        pytest.skip("No results returned — network or availability issue")
+    p = papers[0]
+    assert "title" in p
+    assert "authors" in p
+    assert p["source"] == "inspirehep"
+    assert p["citations"] >= 0
+
+def test_inspirehep_skipped_for_irrelevant_domain():
+    papers = asyncio.run(search_inspirehep(query="neural network", domain="ml", max_results=5))
+    assert papers == []  # ml domain not in INSPIRE_DOMAINS
+
+# Offline mock test — verifies parsing logic without network
+def test_inspirehep_parses_mock_response():
+    import json
+    from unittest.mock import patch, AsyncMock, MagicMock
+
+    mock_hit = {
+        "id": "12345",
+        "metadata": {
+            "titles": [{"title": "Test Black Hole Paper"}],
+            "authors": [{"full_name": "Smith, J."}, {"full_name": "Doe, A."}],
+            "abstracts": [{"value": "A paper about black holes."}],
+            "arxiv_eprints": [{"value": "2101.00001"}],
+            "dois": [{"value": "10.1234/test"}],
+            "earliest_date": "2021-01-01",
+            "citation_count": 42,
+            "inspire_categories": [{"term": "Astrophysics"}],
+        }
+    }
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.return_value = {"hits": {"hits": [mock_hit]}}
+
+    async def fake_get(*args, **kwargs):
+        return mock_response
+
+    with patch("sources.inspirehep.httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.get = fake_get
+        papers = asyncio.run(search_inspirehep(query="black hole", domain="cosmology", max_results=5))
+
+    assert len(papers) == 1
+    p = papers[0]
+    assert p["title"] == "Test Black Hole Paper"
+    assert p["arxiv_id"] == "2101.00001"
+    assert p["citations"] == 42
+    assert p["source"] == "inspirehep"
