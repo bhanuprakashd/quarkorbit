@@ -45,7 +45,7 @@ def _enrich_sync(papers: list) -> list:
                 aid = (ext.get("ArXiv") or "").strip()
                 if aid and aid in indexed:
                     indexed[aid]["citations"] = result.citationCount or 0
-                    indexed[aid]["influential_citations"] = result.influentialCitationCount
+                    indexed[aid]["influential_citations"] = result.influentialCitationCount or 0
         except Exception as exc:
             # 429, network error, etc. — skip this batch, citations stay 0
             logger.warning("Semantic Scholar enrichment failed: %s", exc)
