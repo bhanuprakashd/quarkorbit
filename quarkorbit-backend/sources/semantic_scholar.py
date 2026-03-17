@@ -7,6 +7,7 @@ S2 bulk endpoint max: 500 IDs per call.
 
 import asyncio
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -21,11 +22,15 @@ def _enrich_sync(papers: list) -> list:
         return papers  # library not installed — graceful skip
 
     # Collect papers that have an arXiv ID
-    indexed = {
-        p["arxiv_id"]: p
-        for p in papers
-        if p.get("arxiv_id")
-    }
+    def _clean(aid: str) -> str:
+        return re.sub(r'v\d+$', '', aid.strip()) if aid else ""
+
+    indexed = {}
+    for p in papers:
+        if p.get("arxiv_id"):
+            clean = _clean(p["arxiv_id"])
+            if clean:
+                indexed[clean] = p
     if not indexed:
         return papers
 

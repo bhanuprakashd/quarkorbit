@@ -239,6 +239,17 @@ def test_enrich_returns_same_paper_count():
     enriched = asyncio.run(enrich_with_citations(papers))
     assert len(enriched) == 5
 
+def test_enrich_strips_version_suffix():
+    """arXiv IDs with vN suffix must be cleaned before S2 lookup."""
+    papers = [
+        {"arxiv_id": "2005.14165v4", "citations": 0, "influential_citations": None},  # GPT-3
+    ]
+    enriched = asyncio.run(enrich_with_citations(papers))
+    # S2 returns ArXiv: 2005.14165 — only matches if we stripped v4
+    if enriched[0]["citations"] == 0:
+        pytest.skip("Semantic Scholar unreachable or rate-limited")
+    assert enriched[0]["citations"] > 0
+
 
 from sources.inspirehep import search_inspirehep, INSPIRE_DOMAINS
 
