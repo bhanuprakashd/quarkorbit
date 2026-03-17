@@ -302,3 +302,58 @@ def test_inspirehep_parses_mock_response():
     assert p["domain"] == "cosmology"
     assert p["primary_category"] == "Astrophysics"
     assert p["influential_citations"] is None
+
+
+from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "healthy"
+
+def test_search_returns_papers():
+    r = client.get("/api/search?q=quantum+entanglement&domain=quantum")
+    assert r.status_code == 200
+    data = r.json()
+    assert "papers" in data
+    assert "total" in data
+    assert "sources_used" in data
+    assert "facets" in data
+    assert "execution_time" in data
+    assert len(data["papers"]) > 0
+
+def test_search_paper_has_required_fields():
+    r = client.get("/api/search?q=black+hole&domain=astronomy&max_results=3")
+    assert r.status_code == 200
+    papers = r.json()["papers"]
+    assert len(papers) > 0
+    p = papers[0]
+    for field in ["id", "title", "authors", "summary", "published", "categories",
+                  "pdf_url", "arxiv_id", "domain", "citations", "source",
+                  "doi", "primary_category", "influential_citations"]:
+        assert field in p, f"Missing field: {field}"
+    assert p["source"] in ("arxiv", "inspirehep")
+
+def test_search_blank_query_returns_400():
+    r = client.get("/api/search?q=&domain=quantum")
+    assert r.status_code == 400
+
+def test_search_year_validation():
+    r = client.get("/api/search?q=quantum&domain=quantum&year_from=2025&year_to=2020")
+    assert r.status_code == 400
+
+def test_search_max_results_validation():
+    r = client.get("/api/search?q=quantum&domain=quantum&max_results=100")
+    assert r.status_code == 400
+
+def test_domains_endpoint():
+    r = client.get("/api/domains")
+    assert r.status_code == 200
+    assert "domains" in r.json()
+
+def test_stats_endpoint():
+    r = client.get("/api/stats")
+    assert r.status_code == 200
