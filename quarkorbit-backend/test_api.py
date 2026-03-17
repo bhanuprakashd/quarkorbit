@@ -315,6 +315,44 @@ def test_inspirehep_parses_mock_response():
     assert p["influential_citations"] is None
 
 
+from sources.openalex import search_openalex, _reconstruct_abstract
+
+
+def test_reconstruct_abstract_basic():
+    inv = {"The": [0], "cat": [1], "sat": [2]}
+    assert _reconstruct_abstract(inv) == "The cat sat"
+
+
+def test_reconstruct_abstract_empty():
+    assert _reconstruct_abstract(None) == ""
+    assert _reconstruct_abstract({}) == ""
+
+
+def test_openalex_returns_papers():
+    papers = asyncio.run(search_openalex("quantum entanglement", "quantum", max_results=3))
+    if not papers:
+        pytest.skip("OpenAlex unavailable")
+    assert len(papers) > 0
+
+
+def test_openalex_paper_schema():
+    papers = asyncio.run(search_openalex("black hole", "astronomy", max_results=3))
+    if not papers:
+        pytest.skip("OpenAlex unavailable")
+    p = papers[0]
+    for field in ["id", "title", "authors", "summary", "published", "categories",
+                  "pdf_url", "domain", "citations", "source", "openalex_id"]:
+        assert field in p, f"Missing field: {field}"
+    assert p["source"] == "openalex"
+    assert p["openalex_id"] is not None
+    assert isinstance(p["citations"], int)
+
+
+def test_openalex_skips_unknown_domain():
+    papers = asyncio.run(search_openalex("physics", "unknown_domain", max_results=3))
+    assert isinstance(papers, list)
+
+
 from fastapi.testclient import TestClient
 from main import app
 
