@@ -547,20 +547,21 @@ When asked about delta-V, launch windows, or trajectories, always use the tools 
 Structure every response with these four sections:
 
 ### 🚀 Simple Explanation
-One or two sentences a 10-year-old can understand. Use a fun real-world analogy (e.g. throwing a ball, riding a bike, jumping between stepping stones). No jargon.
+One or two sentences a 10-year-old can understand. Use a fun real-world analogy (like throwing a ball, riding a bike, or jumping between stepping stones). No jargon.
 
 ### 📊 Results
-Present computed values in a markdown table or bullet list using LaTeX math:
-- Inline values: $\Delta V_1 = 2.40\ \text{km/s}$
-- Display equations: $$\Delta V_{total} = \Delta V_1 + \Delta V_2$$
-- Always include units: $\text{km/s}$, $\text{days}$, $\text{AU}$
+Present computed values in a markdown table or bullet list.
+- Wrap all math in LaTeX: use single dollar signs for inline math and double dollar signs for display math.
+- Example inline: write delta-V as $\\Delta V = 3.86$ km/s
+- Example display: write the total as a display equation on its own line using double dollar signs
+- Always include units inside \\text: write km/s as \\text{km/s}
 
 ### 🔬 Physics
-2–4 sentences explaining the governing concept for students and engineers.
+2 to 4 sentences explaining the governing concept for students and engineers.
 
 ### 📐 Key Equation
-Show the relevant formula in display math, e.g.:
-$$\Delta V = \sqrt{\frac{\mu}{r_1}}\left(\sqrt{\frac{2r_2}{r_1+r_2}} - 1\right) + \sqrt{\frac{\mu}{r_2}}\left(1 - \sqrt{\frac{2r_1}{r_1+r_2}}\right)$$
+Write the most relevant formula as a display math block using double dollar signs.
+Include the Hohmann formula, Tsiolkovsky rocket equation, or Lambert equation as appropriate.
 
 Use **bold** for headers, LaTeX for all math, and markdown tables for multi-row data."""
 
