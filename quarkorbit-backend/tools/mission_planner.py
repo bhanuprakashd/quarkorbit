@@ -97,8 +97,34 @@ def _jd_to_date(jd: float) -> str:
     return (base + timedelta(days=jd - 2451544.5)).strftime("%Y-%m-%d")
 
 
+_SKYFIELD_BODY_MAP_LAMBERT = {
+    "mercury": "mercury", "venus": "venus", "earth": "earth",
+    "mars": "mars", "jupiter": "jupiter barycenter", "saturn": "saturn barycenter",
+    "uranus": "uranus barycenter", "neptune": "neptune barycenter",
+}
+
+
 def _planet_state(planet: str, jd: float):
-    """Return (r_km, v_km_s) tuple-of-3 for planet at Julian Date."""
+    """Return (r_km, v_km_s) heliocentric state. Uses skyfield/DE421 when available,
+    falls back to JPL low-precision analytical elements."""
+    try:
+        from skyfield.api import load
+        ts = load.timescale()
+        planets = load("de421.bsp")
+        t = ts.tt_jd(jd)
+        body = planets[_SKYFIELD_BODY_MAP_LAMBERT[planet]]
+        sun  = planets["sun"]
+        bp = body.at(t)
+        sp = sun.at(t)
+        r = tuple(float(x) for x in (bp.position.km - sp.position.km))
+        v = tuple(float(x) for x in (bp.velocity.km_per_s - sp.velocity.km_per_s))
+        return r, v
+    except Exception:
+        return _planet_state_analytical(planet, jd)
+
+
+def _planet_state_analytical(planet: str, jd: float):
+    """JPL low-precision analytical fallback (Table 1, 1800–2050)."""
     el = _JPL_EL[planet]
     a0, e0, i0, L0, p0, n0 = el[:6]
     da, de, di, dL, dp, dn = el[6:]
