@@ -65,6 +65,15 @@ PLANET_MAP = {
 _MU_SUN = 1.32712440018e11   # km³/s²
 _AU_KM  = 1.495978707e8      # km per AU
 
+# J2000 mean obliquity — rotates ICRF (equatorial) → ecliptic
+_EPS = math.radians(23.439291111)
+_CE  = math.cos(_EPS)
+_SE  = math.sin(_EPS)
+
+def _eq_to_ecl(x: float, y: float, z: float) -> tuple:
+    """Rotate heliocentric ICRF → ecliptic (rotation about X-axis by obliquity)."""
+    return (x, _CE * y + _SE * z, -_SE * y + _CE * z)
+
 _JPL_EL = {
     "mercury": [0.38709927, 0.20563593,  7.00497902, 252.25032350,  77.45779628,  48.33076593,
                 0.00000037, 0.00001906, -0.00594749, 149472.67411175,  0.16047689, -0.12534081],
@@ -274,8 +283,8 @@ def lambert_trajectory(
         "dv_departure_km_s": round(dv_dep, 3),
         "dv_arrival_km_s": round(dv_arr, 3),
         "total_dv_km_s": round(dv_dep + dv_arr, 3),
-        "r1_au": [round(r1[0] / _AU_KM, 6), round(r1[1] / _AU_KM, 6), round(r1[2] / _AU_KM, 6)],
-        "r2_au": [round(r2[0] / _AU_KM, 6), round(r2[1] / _AU_KM, 6), round(r2[2] / _AU_KM, 6)],
+        "r1_au": list(round(v, 6) for v in _eq_to_ecl(r1[0]/_AU_KM, r1[1]/_AU_KM, r1[2]/_AU_KM)),
+        "r2_au": list(round(v, 6) for v in _eq_to_ecl(r2[0]/_AU_KM, r2[1]/_AU_KM, r2[2]/_AU_KM)),
     }
 
 
@@ -331,8 +340,8 @@ def launch_windows(
                     "arrival_date":   _jd_to_date(jd + tof_days),
                     "tof_days": tof_days,
                     "total_dv_km_s": round(dv_dep + dv_arr, 3),
-                    "r1_au": [round(r1[0]/_AU_KM, 6), round(r1[1]/_AU_KM, 6), round(r1[2]/_AU_KM, 6)],
-                    "r2_au": [round(r2[0]/_AU_KM, 6), round(r2[1]/_AU_KM, 6), round(r2[2]/_AU_KM, 6)],
+                    "r1_au": list(round(v, 6) for v in _eq_to_ecl(r1[0]/_AU_KM, r1[1]/_AU_KM, r1[2]/_AU_KM)),
+                    "r2_au": list(round(v, 6) for v in _eq_to_ecl(r2[0]/_AU_KM, r2[1]/_AU_KM, r2[2]/_AU_KM)),
                 })
             except Exception:
                 pass
@@ -411,6 +420,7 @@ def planetary_positions(bodies: list, date: str) -> dict:
             sun_pos = sun.at(t)
             diff = body_pos.position.au - sun_pos.position.au
             distance_sun_au = float(math.sqrt(sum(x**2 for x in diff)))
+            xe, ye, ze = _eq_to_ecl(float(diff[0]), float(diff[1]), float(diff[2]))
 
             positions.append({
                 "body": name,
@@ -418,9 +428,9 @@ def planetary_positions(bodies: list, date: str) -> dict:
                 "distance_from_earth_au": round(float(distance_earth.au), 4),
                 "ra_hours": round(float(ra.hours), 4),
                 "dec_deg": round(float(dec.degrees), 4),
-                "x_au": round(float(diff[0]), 6),
-                "y_au": round(float(diff[1]), 6),
-                "z_au": round(float(diff[2]), 6),
+                "x_au": round(xe, 6),
+                "y_au": round(ye, 6),
+                "z_au": round(ze, 6),
             })
         except Exception as exc:
             positions.append({"body": name, "error": str(exc)})
