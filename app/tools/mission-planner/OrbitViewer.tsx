@@ -10,6 +10,14 @@ import {
   PLANET_SMA_AU, PLANET_COLORS,
 } from './orbitMath';
 
+// Ecliptic [x,y,z] → Three.js [x,z,y]  (ecliptic plane becomes XZ horizontal plane)
+function ec(x: number, y: number, z: number): THREE.Vector3 {
+  return new THREE.Vector3(x, z, y);
+}
+function ecTuple(v: [number, number, number]): [number, number, number] {
+  return [v[0], v[2], v[1]];
+}
+
 // ── Shared primitives ────────────────────────────────────────────────
 
 function OrbitRing({ points, color = '#ffffff', opacity = 0.3 }: {
@@ -78,7 +86,7 @@ function SolarScene({
   arrival_body: string;
   t: number;
 }) {
-  const arc = useMemo(() => solarArc(r1_au, r2_au), [r1_au, r2_au]);
+  const arc = useMemo(() => solarArc(ecTuple(r1_au), ecTuple(r2_au)), [r1_au, r2_au]);
 
   return (
     <>
@@ -103,8 +111,8 @@ function SolarScene({
 
       {/* Planet dots at transfer positions */}
       {[
-        { body: departure_body, pos: new THREE.Vector3(...r1_au) },
-        { body: arrival_body,   pos: new THREE.Vector3(...r2_au) },
+        { body: departure_body, pos: ec(...r1_au) },
+        { body: arrival_body,   pos: ec(...r2_au) },
       ].map(({ body, pos }) => (
         <group key={body}>
           <mesh position={pos}>
@@ -153,7 +161,7 @@ function SolarPositionsScene({ planets }: {
         <OrbitRing key={name} points={planetOrbitRing(sma)} color="#444455" opacity={0.2} />
       ))}
       {planets.map(({ name, x_au, y_au, z_au }) => {
-        const pos = new THREE.Vector3(x_au, y_au, z_au);
+        const pos = ec(x_au, y_au, z_au);
         return (
           <group key={name}>
             <mesh position={pos}>
