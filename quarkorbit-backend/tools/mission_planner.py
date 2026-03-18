@@ -562,7 +562,7 @@ def _get_runner() -> Runner:
     if _runner is None:
         agent = Agent(
             name="mission_planner",
-            model=LiteLlm(model="anthropic/claude-sonnet-4-6"),
+            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025")),
             instruction=SYSTEM_PROMPT,
             tools=[
                 hohmann_transfer,
@@ -582,10 +582,10 @@ async def chat(messages: list[dict], session_id: str) -> dict:
     ADK manages conversation history via session_id.
     Returns: { "response": str, "tool_calls": list[dict] }
     """
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
-        raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
-    os.environ["ANTHROPIC_API_KEY"] = api_key
+        raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+    os.environ["OPENROUTER_API_KEY"] = api_key
 
     runner = _get_runner()
 
