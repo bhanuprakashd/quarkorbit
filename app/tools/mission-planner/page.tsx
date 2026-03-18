@@ -1,22 +1,21 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { Send, Loader2, Rocket, Zap, Globe, Telescope } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
+import { deriveSceneData, SceneData, ToolCall } from './orbitMath';
+
+const OrbitViewer = dynamic(() => import('./OrbitViewer'), { ssr: false });
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
-interface ToolCall {
-  tool: string;
-  input: Record<string, unknown>;
-  result: Record<string, unknown>;
-}
 
 const STARTER_PROMPTS = [
   { icon: <Rocket size={18} />, text: 'What delta-V do I need to reach Mars in August 2026?' },
@@ -154,6 +153,7 @@ export default function MissionPlannerPage() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState(() => crypto.randomUUID());
+  const [sceneData, setSceneData] = useState<SceneData>({ mode: 'idle' });
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -185,6 +185,9 @@ export default function MissionPlannerPage() {
 
       setMessages(prev => [...prev, assistantMessage]);
       setToolCallsPerMessage(prev => [...prev, data.tool_calls || []]);
+      if (data.tool_calls?.length) {
+        setSceneData(deriveSceneData(data.tool_calls as ToolCall[]));
+      }
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Connection error. Please try again.' }]);
       setToolCallsPerMessage(prev => [...prev, []]);
@@ -205,187 +208,156 @@ export default function MissionPlannerPage() {
       paddingTop: '72px',
       height: '100vh',
       display: 'flex',
-      flexDirection: 'column',
       background: 'var(--bg-primary)',
     }}>
+      {/* ── Chat panel (45%) ── */}
       <div style={{
-        padding: '20px 24px',
-        borderBottom: '1px solid var(--border-color)',
-        background: 'var(--bg-secondary)',
+        width: '45%',
+        minWidth: '320px',
         display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
+        flexDirection: 'column',
+        borderRight: '1px solid var(--border-color)',
       }}>
+        {/* Header */}
         <div style={{
-          width: '40px', height: '40px', borderRadius: '12px',
-          background: 'rgba(16, 185, 129, 0.15)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '16px 20px',
+          borderBottom: '1px solid var(--border-color)',
+          background: 'var(--bg-secondary)',
+          display: 'flex', alignItems: 'center', gap: '10px',
         }}>
-          <Rocket size={20} color="#10b981" />
+          <div style={{
+            width: '36px', height: '36px', borderRadius: '10px',
+            background: 'rgba(16, 185, 129, 0.15)',
+            border: '1px solid rgba(16, 185, 129, 0.3)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Rocket size={18} color="#10b981" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>MissionAI</h1>
+            <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: 0 }}>
+              delta-V · trajectories · launch windows
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>MissionAI</h1>
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
-            Space mission planning assistant — delta-V, trajectories, launch windows
-          </p>
-        </div>
-      </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
-        <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-
-          {messages.length === 0 && (
-            <div style={{ textAlign: 'center', paddingTop: '40px' }}>
-              <h2 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px' }}>
-                Plan a space mission
-              </h2>
-              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '14px' }}>
-                Ask about delta-V budgets, launch windows, Hohmann transfers, or interplanetary trajectories.
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                {STARTER_PROMPTS.map((prompt, i) => (
-                  <button
-                    key={i}
-                    onClick={() => sendMessage(prompt.text)}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '12px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--bg-card)',
-                      color: 'var(--text-primary)',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      display: 'flex',
-                      gap: '10px',
-                      alignItems: 'flex-start',
-                      transition: 'border-color 0.2s',
-                    }}
-                  >
-                    <span style={{ color: '#10b981', flexShrink: 0, marginTop: '1px' }}>{prompt.icon}</span>
-                    {prompt.text}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {messages.map((msg, i) => {
-            if (msg.role === 'assistant') assistantIndex++;
-            const currentToolCalls = msg.role === 'assistant' ? (toolCallsPerMessage[assistantIndex] || []) : [];
-
-            return (
-              <div key={i} style={{
-                marginBottom: '24px',
-                display: 'flex',
-                justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start',
-              }}>
-                <div style={{ maxWidth: '80%' }}>
-                  {msg.role === 'assistant' && currentToolCalls.map((tc, j) => (
-                    <ToolCallCard key={j} call={tc} />
+        {/* Messages */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+          <div style={{ maxWidth: '100%' }}>
+            {messages.length === 0 && (
+              <div style={{ textAlign: 'center', paddingTop: '24px' }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px' }}>
+                  Plan a space mission
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '13px' }}>
+                  Ask about delta-V, Hohmann transfers, launch windows, or interplanetary trajectories.
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  {STARTER_PROMPTS.map((prompt, i) => (
+                    <button
+                      key={i}
+                      onClick={() => sendMessage(prompt.text)}
+                      style={{
+                        padding: '12px', borderRadius: '10px',
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--bg-card)', color: 'var(--text-primary)',
+                        fontSize: '12px', cursor: 'pointer', textAlign: 'left',
+                        display: 'flex', gap: '8px', alignItems: 'flex-start',
+                      }}
+                    >
+                      <span style={{ color: '#10b981', flexShrink: 0 }}>{prompt.icon}</span>
+                      {prompt.text}
+                    </button>
                   ))}
-
-                  <div style={{
-                    padding: '14px 18px',
-                    borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                    background: msg.role === 'user' ? '#10b981' : 'var(--bg-card)',
-                    border: msg.role === 'user' ? 'none' : '1px solid var(--border-color)',
-                    color: msg.role === 'user' ? 'white' : 'var(--text-primary)',
-                    fontSize: '14px',
-                    lineHeight: 1.7,
-                  }}>
-                    {msg.role === 'user' ? (
-                      msg.content
-                    ) : (
-                      <MathMarkdown content={msg.content} />
-                    )}
-                  </div>
                 </div>
               </div>
-            );
-          })}
+            )}
 
-          {isLoading && (
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '24px' }}>
-              <div style={{
-                padding: '14px 18px',
-                borderRadius: '18px 18px 18px 4px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                color: 'var(--text-secondary)',
-                fontSize: '14px',
-              }}>
-                <Loader2 size={16} color="#10b981" style={{ animation: 'spin 1s linear infinite' }} />
-                Computing...
+            {messages.map((msg, i) => {
+              if (msg.role === 'assistant') assistantIndex++;
+              const currentToolCalls = msg.role === 'assistant'
+                ? (toolCallsPerMessage[assistantIndex] || []) : [];
+              return (
+                <div key={i} style={{
+                  marginBottom: '16px',
+                  display: 'flex',
+                  justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                }}>
+                  <div style={{ maxWidth: '90%' }}>
+                    {msg.role === 'assistant' && currentToolCalls.map((tc, j) => (
+                      <ToolCallCard key={j} call={tc} />
+                    ))}
+                    <div style={{
+                      padding: '12px 14px',
+                      borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                      background: msg.role === 'user' ? '#10b981' : 'var(--bg-card)',
+                      border: msg.role === 'user' ? 'none' : '1px solid var(--border-color)',
+                      color: msg.role === 'user' ? 'white' : 'var(--text-primary)',
+                      fontSize: '13px', lineHeight: 1.7,
+                    }}>
+                      {msg.role === 'user' ? msg.content : <MathMarkdown content={msg.content} />}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {isLoading && (
+              <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '16px' }}>
+                <div style={{
+                  padding: '12px 14px', borderRadius: '16px 16px 16px 4px',
+                  background: 'var(--bg-card)', border: '1px solid var(--border-color)',
+                  display: 'flex', alignItems: 'center', gap: '8px',
+                  color: 'var(--text-secondary)', fontSize: '13px',
+                }}>
+                  <Loader2 size={14} color="#10b981" style={{ animation: 'spin 1s linear infinite' }} />
+                  Computing...
+                </div>
               </div>
-            </div>
-          )}
+            )}
+            <div ref={bottomRef} />
+          </div>
+        </div>
 
-          <div ref={bottomRef} />
+        {/* Input */}
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px' }}>
+            <textarea
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+              placeholder="Ask about delta-V, launch windows, Hohmann transfers..."
+              rows={1}
+              style={{
+                flex: 1, padding: '12px 14px', borderRadius: '10px',
+                border: '1px solid var(--border-color)', background: 'var(--bg-card)',
+                color: 'var(--text-primary)', fontSize: '13px', resize: 'none', outline: 'none',
+                fontFamily: 'inherit',
+              }}
+            />
+            <button
+              type="submit" disabled={isLoading || !input.trim()}
+              style={{
+                width: '44px', height: '44px', borderRadius: '10px',
+                background: isLoading || !input.trim() ? 'var(--bg-tertiary)' : '#10b981',
+                border: 'none', color: 'white',
+                cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}
+            >
+              <Send size={16} />
+            </button>
+          </form>
         </div>
       </div>
 
-      <div style={{
-        padding: '16px 24px',
-        borderTop: '1px solid var(--border-color)',
-        background: 'var(--bg-secondary)',
-      }}>
-        <form onSubmit={handleSubmit} style={{ maxWidth: '780px', margin: '0 auto', display: 'flex', gap: '12px' }}>
-          <textarea
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage(input);
-              }
-            }}
-            placeholder="Ask about delta-V, launch windows, Hohmann transfers..."
-            rows={1}
-            style={{
-              flex: 1,
-              padding: '14px 16px',
-              borderRadius: '12px',
-              border: '1px solid var(--border-color)',
-              background: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              fontSize: '14px',
-              resize: 'none',
-              outline: 'none',
-              fontFamily: 'inherit',
-            }}
-          />
-          <button
-            type="submit"
-            disabled={isLoading || !input.trim()}
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '12px',
-              background: isLoading || !input.trim() ? 'var(--bg-tertiary)' : '#10b981',
-              border: 'none',
-              color: 'white',
-              cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Send size={18} />
-          </button>
-        </form>
+      {/* ── 3D Viewer panel (55%) ── */}
+      <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <OrbitViewer sceneData={sceneData} />
       </div>
 
       <style jsx>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
     </div>
   );
