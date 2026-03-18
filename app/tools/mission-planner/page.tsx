@@ -3,8 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, Rocket, Zap, Globe, Telescope } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { InlineMath, BlockMath } from 'react-katex';
 import 'katex/dist/katex.min.css';
 
 interface Message {
@@ -24,6 +23,99 @@ const STARTER_PROMPTS = [
   { icon: <Globe size={18} />, text: 'What are the best launch windows to Jupiter in 2026-2027?' },
   { icon: <Telescope size={18} />, text: 'Give me the full delta-V budget for a lunar mission' },
 ];
+
+// Split text into segments: plain text, inline math ($...$), block math ($$...$$)
+function parseMath(text: string): Array<{ type: 'text' | 'inline' | 'block'; value: string }> {
+  const segments: Array<{ type: 'text' | 'inline' | 'block'; value: string }> = [];
+  const re = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) segments.push({ type: 'text', value: text.slice(last, m.index) });
+    const raw = m[0];
+    if (raw.startsWith('$$')) {
+      segments.push({ type: 'block', value: raw.slice(2, -2).trim() });
+    } else {
+      segments.push({ type: 'inline', value: raw.slice(1, -1).trim() });
+    }
+    last = m.index + raw.length;
+  }
+  if (last < text.length) segments.push({ type: 'text', value: text.slice(last) });
+  return segments;
+}
+
+// Render a line that may contain inline math
+function MathLine({ line }: { line: string }) {
+  const segs = parseMath(line);
+  return (
+    <>
+      {segs.map((s, i) => {
+        if (s.type === 'inline') {
+          try { return <InlineMath key={i} math={s.value} />; }
+          catch { return <span key={i}>${s.value}$</span>; }
+        }
+        if (s.type === 'block') {
+          try { return <BlockMath key={i} math={s.value} />; }
+          catch { return <div key={i}>$${s.value}$$</div>; }
+        }
+        return <span key={i}>{s.value}</span>;
+      })}
+    </>
+  );
+}
+
+const mdComponents = {
+  p: ({ children }: { children: React.ReactNode }) => <p style={{ margin: '0 0 10px 0' }}>{children}</p>,
+  h3: ({ children }: { children: React.ReactNode }) => <h3 style={{ fontSize: '15px', fontWeight: 700, margin: '14px 0 6px' }}>{children}</h3>,
+  h4: ({ children }: { children: React.ReactNode }) => <h4 style={{ fontSize: '14px', fontWeight: 600, margin: '10px 0 4px' }}>{children}</h4>,
+  ul: ({ children }: { children: React.ReactNode }) => <ul style={{ margin: '4px 0 10px 18px', padding: 0 }}>{children}</ul>,
+  ol: ({ children }: { children: React.ReactNode }) => <ol style={{ margin: '4px 0 10px 18px', padding: 0 }}>{children}</ol>,
+  li: ({ children }: { children: React.ReactNode }) => <li style={{ marginBottom: '4px' }}>{children}</li>,
+  table: ({ children }: { children: React.ReactNode }) => (
+    <div style={{ overflowX: 'auto', margin: '10px 0' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '13px' }}>{children}</table>
+    </div>
+  ),
+  th: ({ children }: { children: React.ReactNode }) => <th style={{ border: '1px solid var(--border-color)', padding: '6px 12px', background: 'var(--bg-tertiary)', textAlign: 'left' }}>{children}</th>,
+  td: ({ children }: { children: React.ReactNode }) => <td style={{ border: '1px solid var(--border-color)', padding: '6px 12px' }}>{children}</td>,
+  strong: ({ children }: { children: React.ReactNode }) => <strong style={{ fontWeight: 700 }}>{children}</strong>,
+  code: ({ children }: { children: React.ReactNode }) => <code style={{ background: 'var(--bg-tertiary)', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}>{children}</code>,
+};
+
+// Pre-process: extract $$...$$ blocks before passing to ReactMarkdown so they render correctly
+function MathMarkdown({ content }: { content: string }) {
+  const blockRe = /\$\$([\s\S]+?)\$\$/g;
+  const parts: Array<{ type: 'md' | 'block'; value: string }> = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = blockRe.exec(content)) !== null) {
+    if (m.index > last) parts.push({ type: 'md', value: content.slice(last, m.index) });
+    parts.push({ type: 'block', value: m[1].trim() });
+    last = m.index + m[0].length;
+  }
+  if (last < content.length) parts.push({ type: 'md', value: content.slice(last) });
+
+  return (
+    <div>
+      {parts.map((part, i) => {
+        if (part.type === 'block') {
+          try { return <BlockMath key={i} math={part.value} />; }
+          catch { return <div key={i}>$${part.value}$$</div>; }
+        }
+        // For markdown sections, replace inline $...$ after ReactMarkdown renders
+        return (
+          <ReactMarkdown
+            key={i}
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            components={mdComponents as any}
+          >
+            {part.value}
+          </ReactMarkdown>
+        );
+      })}
+    </div>
+  );
+}
 
 function ToolCallCard({ call }: { call: ToolCall }) {
   const r = call.result as Record<string, unknown>;
@@ -265,29 +357,7 @@ export default function MissionPlannerPage() {
                     {msg.role === 'user' ? (
                       msg.content
                     ) : (
-                      <ReactMarkdown
-                        remarkPlugins={[remarkMath]}
-                        rehypePlugins={[rehypeKatex]}
-                        components={{
-                          p: ({ children }) => <p style={{ margin: '0 0 10px 0' }}>{children}</p>,
-                          h3: ({ children }) => <h3 style={{ fontSize: '15px', fontWeight: 700, margin: '14px 0 6px' }}>{children}</h3>,
-                          h4: ({ children }) => <h4 style={{ fontSize: '14px', fontWeight: 600, margin: '10px 0 4px' }}>{children}</h4>,
-                          ul: ({ children }) => <ul style={{ margin: '4px 0 10px 18px', padding: 0 }}>{children}</ul>,
-                          ol: ({ children }) => <ol style={{ margin: '4px 0 10px 18px', padding: 0 }}>{children}</ol>,
-                          li: ({ children }) => <li style={{ marginBottom: '4px' }}>{children}</li>,
-                          table: ({ children }) => (
-                            <div style={{ overflowX: 'auto', margin: '10px 0' }}>
-                              <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '13px' }}>{children}</table>
-                            </div>
-                          ),
-                          th: ({ children }) => <th style={{ border: '1px solid var(--border-color)', padding: '6px 12px', background: 'var(--bg-tertiary)', textAlign: 'left' }}>{children}</th>,
-                          td: ({ children }) => <td style={{ border: '1px solid var(--border-color)', padding: '6px 12px' }}>{children}</td>,
-                          strong: ({ children }) => <strong style={{ fontWeight: 700 }}>{children}</strong>,
-                          code: ({ children }) => <code style={{ background: 'var(--bg-tertiary)', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}>{children}</code>,
-                        }}
-                      >
-                        {msg.content}
-                      </ReactMarkdown>
+                      <MathMarkdown content={msg.content} />
                     )}
                   </div>
                 </div>
