@@ -28,7 +28,8 @@ DOMAIN_CATEGORIES = {
 _AI_CLAUSE = (
     '(all:"machine learning" OR all:"neural network" OR all:"deep learning" '
     'OR all:"artificial intelligence" OR all:transformer OR all:"reinforcement learning" '
-    'OR all:"large language model" OR all:"foundation model" OR all:"convolutional")'
+    'OR all:"large language model" OR all:LLM OR all:"foundation model" '
+    'OR all:"convolutional neural network")'
 )
 
 
