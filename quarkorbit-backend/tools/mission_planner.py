@@ -274,6 +274,8 @@ def lambert_trajectory(
         "dv_departure_km_s": round(dv_dep, 3),
         "dv_arrival_km_s": round(dv_arr, 3),
         "total_dv_km_s": round(dv_dep + dv_arr, 3),
+        "r1_au": [round(r1[0] / _AU_KM, 6), round(r1[1] / _AU_KM, 6), round(r1[2] / _AU_KM, 6)],
+        "r2_au": [round(r2[0] / _AU_KM, 6), round(r2[1] / _AU_KM, 6), round(r2[2] / _AU_KM, 6)],
     }
 
 
@@ -329,6 +331,8 @@ def launch_windows(
                     "arrival_date":   _jd_to_date(jd + tof_days),
                     "tof_days": tof_days,
                     "total_dv_km_s": round(dv_dep + dv_arr, 3),
+                    "r1_au": [round(r1[0]/_AU_KM, 6), round(r1[1]/_AU_KM, 6), round(r1[2]/_AU_KM, 6)],
+                    "r2_au": [round(r2[0]/_AU_KM, 6), round(r2[1]/_AU_KM, 6), round(r2[2]/_AU_KM, 6)],
                 })
             except Exception:
                 pass
@@ -414,6 +418,9 @@ def planetary_positions(bodies: list, date: str) -> dict:
                 "distance_from_earth_au": round(float(distance_earth.au), 4),
                 "ra_hours": round(float(ra.hours), 4),
                 "dec_deg": round(float(dec.degrees), 4),
+                "x_au": round(float(diff[0]), 6),
+                "y_au": round(float(diff[1]), 6),
+                "z_au": round(float(diff[2]), 6),
             })
         except Exception as exc:
             positions.append({"body": name, "error": str(exc)})

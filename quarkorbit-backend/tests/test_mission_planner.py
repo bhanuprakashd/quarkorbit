@@ -80,3 +80,35 @@ def test_planetary_positions_today():
     assert len(result["positions"]) == 1
     assert result["positions"][0]["body"] == "mars"
     assert result["positions"][0]["distance_from_sun_au"] > 0
+
+
+# ── Orbit viewer coordinate fields ───────────────────────────────────
+
+def test_lambert_trajectory_includes_r1_r2_au():
+    result = lambert_trajectory("earth", "mars", "2026-11-05", "2027-09-01")
+    assert "r1_au" in result
+    assert "r2_au" in result
+    assert len(result["r1_au"]) == 3
+    assert len(result["r2_au"]) == 3
+    # Earth should be ~1 AU from sun
+    import math
+    r1_mag = math.sqrt(sum(x**2 for x in result["r1_au"]))
+    assert 0.98 < r1_mag < 1.02
+
+
+def test_launch_windows_best_window_includes_r1_r2_au():
+    result = launch_windows("earth", "mars", 2026, 2027)
+    assert "r1_au" in result["best_window"]
+    assert "r2_au" in result["best_window"]
+    assert len(result["best_window"]["r1_au"]) == 3
+
+
+def test_planetary_positions_includes_cartesian():
+    result = planetary_positions(["mars"], "2026-11-05")
+    pos = result["positions"][0]
+    assert "x_au" in pos
+    assert "y_au" in pos
+    assert "z_au" in pos
+    import math
+    r_mag = math.sqrt(pos["x_au"]**2 + pos["y_au"]**2 + pos["z_au"]**2)
+    assert 1.3 < r_mag < 1.7  # Mars is ~1.52 AU
