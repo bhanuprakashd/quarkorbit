@@ -98,8 +98,8 @@ function SolarScene({
       <pointLight position={[0, 0, 0]} intensity={3} color="#FFF5E0" />
 
       {/* Planet orbit rings */}
-      {Object.entries(PLANET_SMA_AU).map(([name, sma]) => {
-        const pts = planetOrbitRing(sma);
+      {Object.keys(PLANET_SMA_AU).map((name) => {
+        const pts = planetOrbitRing(name);
         const isActive = name === departure_body || name === arrival_body;
         return (
           <OrbitRing key={name} points={pts}
@@ -157,8 +157,8 @@ function SolarPositionsScene({ planets }: {
         <meshStandardMaterial color="#FFD700" emissive="#FFD700" emissiveIntensity={3} />
       </mesh>
       <pointLight position={[0, 0, 0]} intensity={3} color="#FFF5E0" />
-      {Object.entries(PLANET_SMA_AU).map(([name, sma]) => (
-        <OrbitRing key={name} points={planetOrbitRing(sma)} color="#444455" opacity={0.2} />
+      {Object.keys(PLANET_SMA_AU).map((name) => (
+        <OrbitRing key={name} points={planetOrbitRing(name)} color="#444455" opacity={0.2} />
       ))}
       {planets.map(({ name, x_au, y_au, z_au }) => {
         const pos = ec(x_au, y_au, z_au);
