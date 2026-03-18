@@ -5,12 +5,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Calendar, ExternalLink, Loader2, Sparkles, X, BookOpen, Atom, Rocket, Telescope, Wifi, Cpu, Zap, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
 
 const DOMAINS = [
-  { id: 'aerospace', label: 'Aerospace', icon: Rocket, color: '#00d4ff', keywords: 'aerospace aircraft spacecraft autonomous flight' },
-  { id: 'astronomy', label: 'Astronomy', icon: Telescope, color: '#7c3aed', keywords: 'astronomy astrophysics telescope observation galaxy' },
-  { id: 'cosmology', label: 'Cosmology', icon: Zap, color: '#f59e0b', keywords: 'cosmology dark matter universe structure formation' },
-  { id: 'quantum', label: 'Quantum', icon: Atom, color: '#00d4ff', keywords: 'quantum computing machine learning entanglement' },
-  { id: 'communications', label: 'Communications', icon: Wifi, color: '#7c3aed', keywords: 'satellite communication 6G networks wireless' },
-  { id: 'spacetech', label: 'Space Tech', icon: Cpu, color: '#10b981', keywords: 'space technology on-orbit CubeSat satellite' },
+  { id: 'aerospace',      label: 'AI for Aerospace',      icon: Rocket,    color: '#00d4ff', defaultQuery: 'deep learning aerospace',       keywords: 'deep learning aerospace autonomous flight neural network' },
+  { id: 'astronomy',      label: 'AI for Astronomy',      icon: Telescope, color: '#7c3aed', defaultQuery: 'deep learning astronomy',       keywords: 'deep learning astronomy galaxy neural network telescope' },
+  { id: 'cosmology',      label: 'AI for Cosmology',      icon: Zap,       color: '#f59e0b', defaultQuery: 'neural network cosmology',      keywords: 'neural network cosmology dark matter simulation structure' },
+  { id: 'quantum',        label: 'AI for Quantum',        icon: Atom,      color: '#00d4ff', defaultQuery: 'machine learning quantum',      keywords: 'machine learning quantum computing entanglement optimization' },
+  { id: 'communications', label: 'AI for Communications', icon: Wifi,      color: '#7c3aed', defaultQuery: 'AI communications',            keywords: 'AI communications 6G networks wireless deep learning' },
+  { id: 'spacetech',      label: 'AI for Space Tech',     icon: Cpu,       color: '#10b981', defaultQuery: 'machine learning satellite',   keywords: 'machine learning satellite CubeSat on-orbit autonomous' },
 ];
 
 interface Paper {
@@ -323,7 +323,7 @@ export default function ResearchSearchPage() {
     setSelectedDomain(domainId);
     const domain = DOMAINS.find(d => d.id === domainId);
     if (domain) {
-      setQuery(domain.keywords.split(' ')[0]);
+      setQuery(domain.defaultQuery);
     }
     if (mode === 'trending') {
       fetchTrending(domainId);
@@ -410,7 +410,7 @@ export default function ResearchSearchPage() {
               maxWidth: '600px',
               marginBottom: '40px',
             }}>
-              Discover high-quality research in AI for aerospace, astronomy, cosmology, quantum mechanics, communications, and space technology.
+              Discover AI-driven research across aerospace, astronomy, cosmology, quantum, communications, and space technology — because AI is how we solve these problems.
             </p>
           </motion.div>
 
@@ -513,7 +513,7 @@ export default function ResearchSearchPage() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={`Search ${DOMAINS.find(d => d.id === selectedDomain)?.label} papers...`}
+                    placeholder={`Search AI applications in ${DOMAINS.find(d => d.id === selectedDomain)?.label.replace('AI for ', '')}...`}
                     style={{
                       width: '100%',
                       padding: '16px 16px 16px 48px',
