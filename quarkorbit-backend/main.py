@@ -58,6 +58,31 @@ DOMAIN_CONFIG = {
 }
 
 
+_AI_TERMS = [
+    "machine learning", "neural network", "deep learning", "artificial intelligence",
+    "transformer", "reinforcement learning", "large language model", "llm",
+    "foundation model", "diffusion model", "convolutional", "lstm",
+    "random forest", "gradient boosting", "classification", "regression",
+    "clustering", "generative", "attention mechanism", "autoencoder",
+]
+
+
+def _ai_relevance_score(paper: dict) -> float:
+    """Return AI relevance score [0, 1]. Uses max across tiers (not sum)."""
+    def _has_ai(text: str) -> bool:
+        t = text.lower()
+        return any(term in t for term in _AI_TERMS)
+
+    if _has_ai(paper.get("title") or ""):
+        return 1.0
+    cats = " ".join(paper.get("categories") or [])
+    if _has_ai(cats):
+        return 0.7
+    if _has_ai(paper.get("summary") or ""):
+        return 0.4
+    return 0.0
+
+
 def _recency_score(published: str) -> float:
     try:
         d = date.fromisoformat(published)
@@ -71,7 +96,8 @@ def _rank_papers(papers: list) -> list:
     for p in papers:
         citation_score = min((p.get("citations") or 0) / 1000, 1.0)
         recency = _recency_score(p.get("published", ""))
-        p["_score"] = citation_score * 0.5 + recency * 0.5
+        ai_score = _ai_relevance_score(p)
+        p["_score"] = citation_score * 0.4 + recency * 0.3 + ai_score * 0.3
     return sorted(papers, key=lambda p: p["_score"], reverse=True)
 
 
