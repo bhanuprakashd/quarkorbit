@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { Rocket, Telescope, Atom, Wifi, Satellite, Wind, Sparkles, Zap, Activity, Globe, Cpu, Shield } from 'lucide-react';
 
 const products = [
@@ -138,6 +139,7 @@ const products = [
     description: 'LLM-powered space mission planning and scheduling optimizer.',
     difficulty: 'Beginner',
     color: '#10b981',
+    href: '/tools/mission-planner',
   },
 ];
 
@@ -271,20 +273,40 @@ export default function ProductsPage() {
                   {product.description}
                 </p>
 
-                <button style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '10px',
-                  background: 'var(--bg-tertiary)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-primary)',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                }}>
-                  Launch Tool →
-                </button>
+                {(product as { href?: string }).href ? (
+                  <Link href={(product as { href?: string }).href!} style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: '12px',
+                    borderRadius: '10px',
+                    background: '#10b981',
+                    border: '1px solid #10b981',
+                    color: 'white',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    textAlign: 'center',
+                    textDecoration: 'none',
+                  }}>
+                    Launch Tool →
+                  </Link>
+                ) : (
+                  <button style={{
+                    width: '100%',
+                    padding: '12px',
+                    borderRadius: '10px',
+                    background: 'var(--bg-tertiary)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-primary)',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}>
+                    Launch Tool →
+                  </button>
+                )}
               </motion.div>
             ))}
           </div>
