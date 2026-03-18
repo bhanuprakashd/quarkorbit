@@ -19,14 +19,12 @@ function OrbitRing({ points, color = '#ffffff', opacity = 0.3 }: {
 }
 
 function SpacecraftDot({ arc, t }: { arc: THREE.Vector3[]; t: number }) {
-  const ref = useRef<THREE.Mesh>(null!);
   const idx = Math.min(Math.floor(t * (arc.length - 1)), arc.length - 1);
   const pos = arc[idx];
   return (
-    <mesh ref={ref} position={pos}>
-      <sphereGeometry args={[0.04, 8, 8]} />
-      <meshStandardMaterial color="#00ff88" emissive="#00ff88" emissiveIntensity={2} />
-    </mesh>
+    <Html position={pos} center style={{ pointerEvents: 'none', userSelect: 'none' }}>
+      <span style={{ fontSize: '18px', filter: 'drop-shadow(0 0 4px #00ff88)' }}>🚀</span>
+    </Html>
   );
 }
 
