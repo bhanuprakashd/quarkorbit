@@ -13,6 +13,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from sources.arxiv_source import search_arxiv
 from sources.inspirehep import search_inspirehep
@@ -25,6 +26,7 @@ from sources.openalex import (
     OPENALEX_SELECT,
     OPENALEX_TRENDING_SELECT,
 )
+from tools.mission_planner import chat as mission_chat
 
 logger = logging.getLogger(__name__)
 
@@ -47,23 +49,51 @@ app.add_middleware(
 )
 
 DOMAIN_CONFIG = {
-    "aerospace":      {"arxiv_categories": ["cs.AI", "cs.LG", "physics.space-ph", "astro-ph.IM"]},
-    "astronomy":      {"arxiv_categories": ["astro-ph.GA", "astro-ph.IM", "astro-ph.SR", "astro-ph.CO", "astro-ph.EP"]},
-    "cosmology":      {"arxiv_categories": ["astro-ph.CO", "astro-ph.GA", "hep-th", "gr-qc"]},
-    "quantum":        {"arxiv_categories": ["quant-ph", "cs.LG", "cs.AI", "cond-mat.supr-con"]},
+    "aerospace": {
+        "arxiv_categories": ["cs.AI", "cs.LG", "physics.space-ph", "astro-ph.IM"]
+    },
+    "astronomy": {
+        "arxiv_categories": [
+            "astro-ph.GA",
+            "astro-ph.IM",
+            "astro-ph.SR",
+            "astro-ph.CO",
+            "astro-ph.EP",
+        ]
+    },
+    "cosmology": {
+        "arxiv_categories": ["astro-ph.CO", "astro-ph.GA", "hep-th", "gr-qc"]
+    },
+    "quantum": {
+        "arxiv_categories": ["quant-ph", "cs.LG", "cs.AI", "cond-mat.supr-con"]
+    },
     "communications": {"arxiv_categories": ["eess.SP", "eess.COM", "cs.IT", "math.IT"]},
-    "spacetech":      {"arxiv_categories": ["physics.space-ph", "astro-ph.IM", "cs.AI", "cs.RO"]},
-    "ai":             {"arxiv_categories": ["cs.AI", "cs.LG", "stat.ML"]},
-    "ml":             {"arxiv_categories": ["cs.LG", "stat.ML", "cs.AI"]},
+    "spacetech": {
+        "arxiv_categories": ["physics.space-ph", "astro-ph.IM", "cs.AI", "cs.RO"]
+    },
+    "ai": {"arxiv_categories": ["cs.AI", "cs.LG", "stat.ML"]},
+    "ml": {"arxiv_categories": ["cs.LG", "stat.ML", "cs.AI"]},
 }
 
 
 _AI_TERMS = [
-    "machine learning", "neural network", "deep learning", "artificial intelligence",
-    "transformer", "reinforcement learning", "large language model",
-    "foundation model", "diffusion model", "convolutional neural network", "lstm",
-    "random forest", "gradient boosting", "attention mechanism", "autoencoder",
-    "generative model", "language model",
+    "machine learning",
+    "neural network",
+    "deep learning",
+    "artificial intelligence",
+    "transformer",
+    "reinforcement learning",
+    "large language model",
+    "foundation model",
+    "diffusion model",
+    "convolutional neural network",
+    "lstm",
+    "random forest",
+    "gradient boosting",
+    "attention mechanism",
+    "autoencoder",
+    "generative model",
+    "language model",
 ]
 
 _AI_ARXIV_CATS = {"cs.ai", "cs.lg", "stat.ml", "cs.cv", "cs.cl", "cs.ne"}
@@ -71,6 +101,7 @@ _AI_ARXIV_CATS = {"cs.ai", "cs.lg", "stat.ml", "cs.cv", "cs.cl", "cs.ne"}
 
 def _ai_relevance_score(paper: dict) -> float:
     """Return AI relevance score [0, 1]. Uses max across tiers (not sum)."""
+
     def _has_ai(text: str) -> bool:
         t = text.lower()
         return any(term in t for term in _AI_TERMS)
@@ -179,13 +210,21 @@ async def search_papers(
         raise HTTPException(status_code=400, detail="Query cannot be blank")
 
     if max_results < 1 or max_results > 50:
-        raise HTTPException(status_code=400, detail="max_results must be between 1 and 50")
+        raise HTTPException(
+            status_code=400, detail="max_results must be between 1 and 50"
+        )
 
     current_year = date.today().year
     if year_from is not None and (year_from < 1900 or year_from > current_year + 1):
-        raise HTTPException(status_code=400, detail=f"year_from must be between 1900 and {current_year + 1}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"year_from must be between 1900 and {current_year + 1}",
+        )
     if year_to is not None and (year_to < 1900 or year_to > current_year + 1):
-        raise HTTPException(status_code=400, detail=f"year_to must be between 1900 and {current_year + 1}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"year_to must be between 1900 and {current_year + 1}",
+        )
     if year_from is not None and year_to is not None and year_from > year_to:
         raise HTTPException(status_code=400, detail="year_from must be <= year_to")
 
@@ -264,7 +303,9 @@ async def search_papers(
 
 @app.get("/api/related")
 async def related_papers(
-    openalex_id: str = Query(..., description="OpenAlex work ID (full URL or bare W-ID)"),
+    openalex_id: str = Query(
+        ..., description="OpenAlex work ID (full URL or bare W-ID)"
+    ),
 ):
     """Return papers related to a given OpenAlex work."""
     # Normalize: strip URL prefix
@@ -274,9 +315,7 @@ async def related_papers(
 
     # Step 1: Fetch related_works list
     try:
-        async with httpx.AsyncClient(
-            timeout=10.0, headers=OPENALEX_HEADERS
-        ) as client:
+        async with httpx.AsyncClient(timeout=10.0, headers=OPENALEX_HEADERS) as client:
             r = await client.get(
                 f"https://api.openalex.org/works/{bare_id}",
                 params={"select": "related_works"},
@@ -284,9 +323,7 @@ async def related_papers(
             r.raise_for_status()
             related_ids = r.json().get("related_works", [])[:10]
     except Exception as exc:
-        raise HTTPException(
-            status_code=503, detail=f"OpenAlex unavailable: {exc}"
-        )
+        raise HTTPException(status_code=503, detail=f"OpenAlex unavailable: {exc}")
 
     if not related_ids:
         raise HTTPException(status_code=404, detail="No related works found")
@@ -296,9 +333,7 @@ async def related_papers(
     filter_str = "openalex:" + "|".join(bare_ids)
 
     try:
-        async with httpx.AsyncClient(
-            timeout=10.0, headers=OPENALEX_HEADERS
-        ) as client:
+        async with httpx.AsyncClient(timeout=10.0, headers=OPENALEX_HEADERS) as client:
             r = await client.get(
                 "https://api.openalex.org/works",
                 params={
@@ -310,9 +345,7 @@ async def related_papers(
             r.raise_for_status()
             works = r.json().get("results", [])
     except Exception as exc:
-        raise HTTPException(
-            status_code=503, detail=f"OpenAlex unavailable: {exc}"
-        )
+        raise HTTPException(status_code=503, detail=f"OpenAlex unavailable: {exc}")
 
     papers = []
     for work in works:
@@ -338,18 +371,15 @@ async def trending_papers(
 
     # Rolling window: Jan 1 of last year → today (never stale)
     window_start = (
-        (date.today().replace(month=1, day=1) - timedelta(days=365))
-        .strftime("%Y-%m-%d")
-    )
+        date.today().replace(month=1, day=1) - timedelta(days=365)
+    ).strftime("%Y-%m-%d")
 
     filters = [f"from_publication_date:{window_start}"]
     if concept_ids:
         filters.append("concepts.id:" + "|".join(concept_ids))
 
     try:
-        async with httpx.AsyncClient(
-            timeout=10.0, headers=OPENALEX_HEADERS
-        ) as client:
+        async with httpx.AsyncClient(timeout=10.0, headers=OPENALEX_HEADERS) as client:
             r = await client.get(
                 "https://api.openalex.org/works",
                 params={
@@ -362,18 +392,22 @@ async def trending_papers(
             r.raise_for_status()
             works = r.json().get("results", [])
     except Exception as exc:
-        raise HTTPException(
-            status_code=503, detail=f"OpenAlex unavailable: {exc}"
-        )
+        raise HTTPException(status_code=503, detail=f"OpenAlex unavailable: {exc}")
 
     current_year = date.today().year
 
     def _velocity(counts_by_year: list) -> float:
         this_year = next(
-            (c["cited_by_count"] for c in counts_by_year if c["year"] == current_year), 0
+            (c["cited_by_count"] for c in counts_by_year if c["year"] == current_year),
+            0,
         )
         last_year = next(
-            (c["cited_by_count"] for c in counts_by_year if c["year"] == current_year - 1), 0
+            (
+                c["cited_by_count"]
+                for c in counts_by_year
+                if c["year"] == current_year - 1
+            ),
+            0,
         )
         return this_year + last_year * 0.5
 
@@ -398,3 +432,26 @@ async def trending_papers(
         "window": f"{window_start}/present",
         "sources_used": ["openalex"],
     }
+
+
+class MissionChatRequest(BaseModel):
+    messages: list[dict]
+    session_id: str
+
+
+@app.post("/api/mission-planner/chat")
+async def mission_planner_chat(request: MissionChatRequest):
+    if not request.messages:
+        raise HTTPException(
+            status_code=400, detail="messages list is required and must be non-empty"
+        )
+    try:
+        result = await mission_chat(request.messages, request.session_id)
+        return result
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except Exception as exc:
+        logger.error("Mission planner error: %s", exc)
+        raise HTTPException(
+            status_code=503, detail="AI service temporarily unavailable"
+        )
