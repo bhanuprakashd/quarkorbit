@@ -5,7 +5,6 @@ import { Send, Loader2, Rocket, Zap, Globe, Telescope } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { BlockMath } from 'react-katex';
 import 'katex/dist/katex.min.css';
 
 interface Message {
@@ -44,40 +43,18 @@ const mdComponents = {
   code: ({ children }: { children: React.ReactNode }) => <code style={{ background: 'var(--bg-tertiary)', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}>{children}</code>,
 };
 
-// Split on $$...$$ display blocks; pass markdown sections (with inline $...$) to
-// ReactMarkdown + remark-math + rehype-katex so tables and paragraphs render correctly.
+// Single pipeline: remark-math parses $...$ and $$...$$, rehype-katex renders
+// both as pure HTML (output: 'html') — no MathML, no duplication in tables.
 function MathMarkdown({ content }: { content: string }) {
-  const blockRe = /\$\$([\s\S]+?)\$\$/g;
-  const parts: Array<{ type: 'md' | 'block'; value: string }> = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = blockRe.exec(content)) !== null) {
-    if (m.index > last) parts.push({ type: 'md', value: content.slice(last, m.index) });
-    parts.push({ type: 'block', value: m[1].trim() });
-    last = m.index + m[0].length;
-  }
-  if (last < content.length) parts.push({ type: 'md', value: content.slice(last) });
-
   return (
-    <div>
-      {parts.map((part, i) => {
-        if (part.type === 'block') {
-          try { return <BlockMath key={i} math={part.value} />; }
-          catch { return <div key={i}>$${part.value}$$</div>; }
-        }
-        return (
-          <ReactMarkdown
-            key={i}
-            remarkPlugins={[remarkMath]}
-            rehypePlugins={[rehypeKatex]}
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            components={mdComponents as any}
-          >
-            {part.value}
-          </ReactMarkdown>
-        );
-      })}
-    </div>
+    <ReactMarkdown
+      remarkPlugins={[remarkMath]}
+      rehypePlugins={[[rehypeKatex, { output: 'html' }]]}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      components={mdComponents as any}
+    >
+      {content}
+    </ReactMarkdown>
   );
 }
 
