@@ -550,10 +550,11 @@ Structure every response with these four sections:
 One or two sentences a 10-year-old can understand. Use a fun real-world analogy (like throwing a ball, riding a bike, or jumping between stepping stones). No jargon.
 
 ### 📊 Results
-Present computed values in a markdown table or bullet list.
+Present computed values as a bullet list (never use markdown tables — they cause rendering issues).
+Each bullet should be on its own line in this format:
+- **Label:** value with inline LaTeX math
 - Wrap all math in LaTeX: use single dollar signs for inline math and double dollar signs for display math.
-- Example inline: write delta-V as $\\Delta V = 3.86$ km/s
-- Example display: write the total as a display equation on its own line using double dollar signs
+- Example: **Departure $\Delta V$:** $3.074 \text{ km/s}$
 - Always include units inside \\text: write km/s as \\text{km/s}
 
 ### 🔬 Physics
