@@ -550,12 +550,11 @@ Structure every response with these four sections:
 One or two sentences a 10-year-old can understand. Use a fun real-world analogy (like throwing a ball, riding a bike, or jumping between stepping stones). No jargon.
 
 ### 📊 Results
-Present computed values as a bullet list (never use markdown tables — they cause rendering issues).
-Each bullet should be on its own line in this format:
-- **Label:** value with inline LaTeX math
-- Wrap all math in LaTeX: use single dollar signs for inline math and double dollar signs for display math.
-- Example: **Departure $\Delta V$:** $3.074 \text{ km/s}$
+Present computed values as a markdown table with two columns: Metric and Value.
+- Wrap all math in LaTeX using single dollar signs for inline math and double dollar signs for display math.
+- Example table row: | Departure $\Delta V$ | $3.074 \text{ km/s}$ |
 - Always include units inside \\text: write km/s as \\text{km/s}
+- Use bold for the total or most important row: $\mathbf{5.658} \text{ km/s}$
 
 ### 🔬 Physics
 2 to 4 sentences explaining the governing concept for students and engineers.
