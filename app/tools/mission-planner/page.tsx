@@ -3,7 +3,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, Rocket, Zap, Globe, Telescope } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { InlineMath, BlockMath } from 'react-katex';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import { BlockMath } from 'react-katex';
 import 'katex/dist/katex.min.css';
 
 interface Message {
@@ -24,46 +26,6 @@ const STARTER_PROMPTS = [
   { icon: <Telescope size={18} />, text: 'Give me the full delta-V budget for a lunar mission' },
 ];
 
-// Split text into segments: plain text, inline math ($...$), block math ($$...$$)
-function parseMath(text: string): Array<{ type: 'text' | 'inline' | 'block'; value: string }> {
-  const segments: Array<{ type: 'text' | 'inline' | 'block'; value: string }> = [];
-  const re = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) segments.push({ type: 'text', value: text.slice(last, m.index) });
-    const raw = m[0];
-    if (raw.startsWith('$$')) {
-      segments.push({ type: 'block', value: raw.slice(2, -2).trim() });
-    } else {
-      segments.push({ type: 'inline', value: raw.slice(1, -1).trim() });
-    }
-    last = m.index + raw.length;
-  }
-  if (last < text.length) segments.push({ type: 'text', value: text.slice(last) });
-  return segments;
-}
-
-// Render a line that may contain inline math
-function MathLine({ line }: { line: string }) {
-  const segs = parseMath(line);
-  return (
-    <>
-      {segs.map((s, i) => {
-        if (s.type === 'inline') {
-          try { return <InlineMath key={i} math={s.value} />; }
-          catch { return <span key={i}>${s.value}$</span>; }
-        }
-        if (s.type === 'block') {
-          try { return <BlockMath key={i} math={s.value} />; }
-          catch { return <div key={i}>$${s.value}$$</div>; }
-        }
-        return <span key={i}>{s.value}</span>;
-      })}
-    </>
-  );
-}
-
 const mdComponents = {
   p: ({ children }: { children: React.ReactNode }) => <p style={{ margin: '0 0 10px 0' }}>{children}</p>,
   h3: ({ children }: { children: React.ReactNode }) => <h3 style={{ fontSize: '15px', fontWeight: 700, margin: '14px 0 6px' }}>{children}</h3>,
@@ -82,7 +44,8 @@ const mdComponents = {
   code: ({ children }: { children: React.ReactNode }) => <code style={{ background: 'var(--bg-tertiary)', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', fontFamily: 'monospace' }}>{children}</code>,
 };
 
-// Pre-process: extract $$...$$ blocks before passing to ReactMarkdown so they render correctly
+// Split on $$...$$ display blocks; pass markdown sections (with inline $...$) to
+// ReactMarkdown + remark-math + rehype-katex so tables and paragraphs render correctly.
 function MathMarkdown({ content }: { content: string }) {
   const blockRe = /\$\$([\s\S]+?)\$\$/g;
   const parts: Array<{ type: 'md' | 'block'; value: string }> = [];
@@ -102,10 +65,11 @@ function MathMarkdown({ content }: { content: string }) {
           try { return <BlockMath key={i} math={part.value} />; }
           catch { return <div key={i}>$${part.value}$$</div>; }
         }
-        // For markdown sections, replace inline $...$ after ReactMarkdown renders
         return (
           <ReactMarkdown
             key={i}
+            remarkPlugins={[remarkMath]}
+            rehypePlugins={[rehypeKatex]}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             components={mdComponents as any}
           >
