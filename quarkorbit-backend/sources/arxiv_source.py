@@ -14,15 +14,22 @@ logger = logging.getLogger(__name__)
 
 
 DOMAIN_CATEGORIES = {
-    "aerospace":      ["cs.AI", "cs.LG", "physics.space-ph", "astro-ph.IM"],
-    "astronomy":      ["astro-ph.GA", "astro-ph.IM", "astro-ph.SR", "astro-ph.CO", "astro-ph.EP"],
-    "cosmology":      ["astro-ph.CO", "astro-ph.GA", "hep-th", "gr-qc"],
-    "quantum":        ["quant-ph", "cs.LG", "cs.AI", "cond-mat.supr-con"],
-    "communications": ["eess.SP", "eess.COM", "cs.IT", "math.IT"],
-    "spacetech":      ["physics.space-ph", "astro-ph.IM", "cs.AI", "cs.RO"],
+    "aerospace":      ["cs.AI", "cs.LG", "physics.space-ph", "astro-ph.IM", "stat.ML"],
+    "astronomy":      ["astro-ph.GA", "astro-ph.IM", "astro-ph.SR", "astro-ph.CO", "astro-ph.EP", "cs.AI", "cs.LG", "stat.ML"],
+    "cosmology":      ["astro-ph.CO", "astro-ph.GA", "hep-th", "gr-qc", "cs.AI", "cs.LG", "stat.ML"],
+    "quantum":        ["quant-ph", "cs.LG", "cs.AI", "cond-mat.supr-con", "stat.ML"],
+    "communications": ["eess.SP", "eess.COM", "cs.IT", "math.IT", "cs.AI", "cs.LG", "stat.ML"],
+    "spacetech":      ["physics.space-ph", "astro-ph.IM", "cs.AI", "cs.RO", "cs.LG", "stat.ML"],
     "ai":             ["cs.AI", "cs.LG", "stat.ML"],
     "ml":             ["cs.LG", "stat.ML", "cs.AI"],
 }
+
+
+_AI_CLAUSE = (
+    '(all:"machine learning" OR all:"neural network" OR all:"deep learning" '
+    'OR all:"artificial intelligence" OR all:transformer OR all:"reinforcement learning" '
+    'OR all:"large language model" OR all:"foundation model" OR all:"convolutional")'
+)
 
 
 def _build_query(query: str, domain: str, year_from: Optional[int], year_to: Optional[int]) -> str:
@@ -30,7 +37,7 @@ def _build_query(query: str, domain: str, year_from: Optional[int], year_to: Opt
     cat_query = " OR ".join(f"cat:{c}" for c in categories)
     keywords = [k for k in query.split() if k.strip()]
     kw_query = " AND ".join(f"all:{k}" for k in keywords) if keywords else f"all:{domain}"
-    q = f"({cat_query}) AND ({kw_query})"
+    q = f"({cat_query}) AND ({kw_query}) AND {_AI_CLAUSE}"
     if year_from or year_to:
         yf = f"{year_from}0101" if year_from else "19000101"
         yt = f"{year_to}1231" if year_to else date.today().strftime("%Y1231")
