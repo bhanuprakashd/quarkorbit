@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = 'https://beautiful-possibility-production-1f54.up.railway.app';
+const BACKEND_URL = 'https://quarkorbit-backend-production.up.railway.app';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
