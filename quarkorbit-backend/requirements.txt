@@ -4,6 +4,5 @@ httpx>=0.25.0
 arxiv>=2.1.0
 semanticscholar>=0.8.0
 python-dotenv>=1.0.0
-pykep==2.6
 skyfield==1.54
 google-adk[extensions]>=1.0.0

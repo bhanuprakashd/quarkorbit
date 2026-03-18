@@ -58,6 +58,144 @@ PLANET_MAP = {
     "uranus": "uranus", "neptune": "neptune",
 }
 
+# ── Pure-Python ephemeris + Lambert (replaces pykep) ─────────────────
+# JPL "Approximate Positions of the Planets", Table 1 (1800–2050)
+# [a(AU), e, i(°), L(°), ω̄(°), Ω(°), + rates per Julian century]
+
+_MU_SUN = 1.32712440018e11   # km³/s²
+_AU_KM  = 1.495978707e8      # km per AU
+
+_JPL_EL = {
+    "mercury": [0.38709927, 0.20563593,  7.00497902, 252.25032350,  77.45779628,  48.33076593,
+                0.00000037, 0.00001906, -0.00594749, 149472.67411175,  0.16047689, -0.12534081],
+    "venus":   [0.72333566, 0.00677672,  3.39467605, 181.97909950, 131.60246718,  76.67984255,
+                0.00000390,-0.00004107, -0.00078890,  58517.81538729,  0.00268329, -0.27769418],
+    "earth":   [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193,   0.0,
+                0.00000562,-0.00004392, -0.01294668,  35999.37244981,  0.32327364,  0.0],
+    "mars":    [1.52371034, 0.09339410,  1.84969142,  -4.55343205, -23.94362959,  49.55953891,
+                0.00001847, 0.00007882, -0.00813131,  19140.30268499,  0.44441088, -0.29257343],
+    "jupiter": [5.20288700, 0.04838624,  1.30439695,  34.39644051,  14.72847983, 100.47390909,
+               -0.00011607,-0.00013253, -0.00183714,   3034.74612775,  0.21252668,  0.20469106],
+    "saturn":  [9.53667594, 0.05386179,  2.48599187,  49.95424423,  92.59887831, 113.66242448,
+               -0.00125060,-0.00050991,  0.00193609,   1222.49362201, -0.41897216, -0.28867794],
+    "uranus":  [19.18916464,0.04725744,  0.77263783, 313.23810451, 170.95427630,  74.01692503,
+               -0.00196176,-0.00004397, -0.00242939,    428.48202785,  0.40805281,  0.04240589],
+    "neptune": [30.06992276,0.00859048,  1.77004347, -55.12002969,  44.96476227, 131.78422574,
+                0.00026291, 0.00005105,  0.00035372,    218.45945325, -0.32241464, -0.00508664],
+}
+
+
+def _date_to_jd(date_str: str) -> float:
+    d = datetime.strptime(date_str, "%Y-%m-%d")
+    y, m, day = d.year, d.month, d.day
+    return 367*y - int(7*(y + int((m+9)/12))/4) + int(275*m/9) + day + 1721013.5
+
+
+def _jd_to_date(jd: float) -> str:
+    from datetime import timedelta
+    base = datetime(2000, 1, 1)
+    return (base + timedelta(days=jd - 2451544.5)).strftime("%Y-%m-%d")
+
+
+def _planet_state(planet: str, jd: float):
+    """Return (r_km, v_km_s) tuple-of-3 for planet at Julian Date."""
+    el = _JPL_EL[planet]
+    a0, e0, i0, L0, p0, n0 = el[:6]
+    da, de, di, dL, dp, dn = el[6:]
+    T = (jd - 2451545.0) / 36525.0
+
+    a  = (a0 + da*T) * _AU_KM
+    e  =  e0 + de*T
+    i  = math.radians(i0 + di*T)
+    L  = math.radians(math.fmod(L0 + dL*T, 360.0))
+    peri = math.radians(math.fmod(p0 + dp*T, 360.0))
+    node = math.radians(math.fmod(n0 + dn*T, 360.0))
+
+    omega = peri - node
+    M = math.fmod(L - peri, 2*math.pi)
+    if M < 0:
+        M += 2*math.pi
+
+    E = M
+    for _ in range(50):
+        dE = (M - E + e*math.sin(E)) / (1.0 - e*math.cos(E))
+        E += dE
+        if abs(dE) < 1e-12:
+            break
+
+    nu = 2.0 * math.atan2(math.sqrt(1+e)*math.sin(E/2), math.sqrt(1-e)*math.cos(E/2))
+    r_mag = a * (1.0 - e*math.cos(E))
+
+    mu = _MU_SUN
+    p  = a * (1.0 - e*e)
+    h  = math.sqrt(mu * p)
+    cn, sn = math.cos(nu), math.sin(nu)
+
+    rx_p = r_mag * cn;  ry_p = r_mag * sn
+    vx_p = -mu/h * sn;  vy_p =  mu/h * (e + cn)
+
+    co, so = math.cos(omega), math.sin(omega)
+    cW, sW = math.cos(node),  math.sin(node)
+    ci, si = math.cos(i),     math.sin(i)
+
+    def pf2ec(x, y):
+        xe = (cW*co - sW*so*ci)*x + (-cW*so - sW*co*ci)*y
+        ye = (sW*co + cW*so*ci)*x + (-sW*so + cW*co*ci)*y
+        ze = (si*so)*x + (si*co)*y
+        return (xe, ye, ze)
+
+    return pf2ec(rx_p, ry_p), pf2ec(vx_p, vy_p)
+
+
+def _lambert(r1, r2, tof_s, mu=_MU_SUN):
+    """Universal-variable Lambert solver (Bate-Mueller-White). Returns (v1, v2) km/s."""
+    r1m = math.sqrt(sum(x**2 for x in r1))
+    r2m = math.sqrt(sum(x**2 for x in r2))
+    cos_dnu = max(-1.0, min(1.0, sum(a*b for a,b in zip(r1,r2)) / (r1m*r2m)))
+    cross_z = r1[0]*r2[1] - r1[1]*r2[0]
+    A = math.copysign(math.sqrt(r1m*r2m*(1.0+cos_dnu)), cross_z)
+    if abs(A) < 1e-6:
+        raise ValueError("Degenerate geometry")
+
+    def S(z):
+        if z > 1e-6:
+            s = math.sqrt(z); return (s - math.sin(s)) / s**3
+        if z < -1e-6:
+            s = math.sqrt(-z); return (math.sinh(s) - s) / s**3
+        return 1.0/6.0
+
+    def C(z):
+        if z > 1e-6:  return (1.0 - math.cos(math.sqrt(z))) / z
+        if z < -1e-6: return (math.cosh(math.sqrt(-z)) - 1.0) / (-z)
+        return 0.5
+
+    def y(z):  return r1m + r2m + A*(z*S(z) - 1.0)/math.sqrt(C(z))
+
+    def F(z):
+        yv = y(z)
+        if yv < 0: return float('nan')
+        return (yv/C(z))**1.5 * S(z) + A*math.sqrt(yv) - math.sqrt(mu)*tof_s
+
+    z = 0.0
+    for _ in range(200):
+        fz = F(z)
+        if math.isnan(fz): z += 0.5; continue
+        dz = 1e-5
+        dfz = (F(z+dz) - fz) / dz
+        if abs(dfz) < 1e-30: break
+        step = max(-5.0, min(5.0, -fz/dfz))
+        z += step
+        if abs(step) < 1e-9: break
+
+    yv = y(z)
+    if yv < 0: raise ValueError("No real Lambert solution")
+    f_val = 1.0 - yv/r1m
+    g_val = A * math.sqrt(yv/mu)
+    g_dot = 1.0 - yv/r2m
+    v1 = tuple((r2[j] - f_val*r1[j]) / g_val for j in range(3))
+    v2 = tuple((g_dot*r2[j] - r1[j])  / g_val for j in range(3))
+    return v1, v2
+
 
 def lambert_trajectory(
     departure_body: str,
@@ -76,34 +214,28 @@ def lambert_trajectory(
     Returns:
         dict with dv_departure_km_s, dv_arrival_km_s, total_dv_km_s, tof_days or error.
     """
-    import pykep as pk
-
     db = departure_body.lower()
     ab = arrival_body.lower()
     if db not in PLANET_MAP or ab not in PLANET_MAP:
         return {"error": f"Unknown body. Supported: {list(PLANET_MAP.keys())}"}
 
     try:
-        t1 = pk.epoch_from_string(departure_date + " 00:00:00")
-        t2 = pk.epoch_from_string(arrival_date + " 00:00:00")
+        jd1 = _date_to_jd(departure_date)
+        jd2 = _date_to_jd(arrival_date)
     except Exception:
         return {"error": "Invalid date format. Use YYYY-MM-DD."}
 
-    tof_s = (t2.mjd2000 - t1.mjd2000) * 86400.0
+    tof_s = (jd2 - jd1) * 86400.0
     if tof_s <= 0:
         return {"error": "arrival_date must be after departure_date"}
 
     try:
-        p1 = pk.planet.jpl_lp(PLANET_MAP[db])
-        p2 = pk.planet.jpl_lp(PLANET_MAP[ab])
-        r1, v1 = p1.eph(t1)
-        r2, v2 = p2.eph(t2)
-        lambert = pk.lambert_problem(r1=r1, r2=r2, tof=tof_s, mu=pk.MU_SUN)
+        r1, v1 = _planet_state(db, jd1)
+        r2, v2 = _planet_state(ab, jd2)
+        v_sc_dep, v_sc_arr = _lambert(r1, r2, tof_s)
     except Exception as exc:
         return {"error": f"No valid Lambert solution for these dates and bodies: {exc}"}
 
-    v_sc_dep = lambert.get_v1()[0]
-    v_sc_arr = lambert.get_v2()[0]
     dv_dep = math.sqrt(sum((a - b)**2 for a, b in zip(v_sc_dep, v1)))
     dv_arr = math.sqrt(sum((a - b)**2 for a, b in zip(v_sc_arr, v2)))
 
@@ -113,9 +245,9 @@ def lambert_trajectory(
         "departure_date": departure_date,
         "arrival_date": arrival_date,
         "tof_days": round(tof_s / 86400),
-        "dv_departure_km_s": round(dv_dep / 1000, 3),
-        "dv_arrival_km_s": round(dv_arr / 1000, 3),
-        "total_dv_km_s": round((dv_dep + dv_arr) / 1000, 3),
+        "dv_departure_km_s": round(dv_dep, 3),
+        "dv_arrival_km_s": round(dv_arr, 3),
+        "total_dv_km_s": round(dv_dep + dv_arr, 3),
     }
 
 
@@ -138,8 +270,6 @@ def launch_windows(
     Returns:
         dict with windows list, best_window or error.
     """
-    import pykep as pk
-
     if year_end - year_start > 2:
         return {"error": "Maximum search range is 2 years"}
 
@@ -150,50 +280,33 @@ def launch_windows(
 
     tof_options = [60, 90, 120, 150, 180, 210, 240, 300]  # days
 
-    try:
-        p1 = pk.planet.jpl_lp(PLANET_MAP[db])
-        p2 = pk.planet.jpl_lp(PLANET_MAP[ab])
-    except Exception as exc:
-        return {"error": f"Failed to load planet data: {exc}"}
-
-    # Build departure epoch grid: every 14 days
-    start_epoch = pk.epoch_from_string(f"{year_start}-01-01 00:00:00")
-    end_epoch = pk.epoch_from_string(f"{year_end}-12-31 00:00:00")
+    jd_start = _date_to_jd(f"{year_start}-01-01")
+    jd_end   = _date_to_jd(f"{year_end}-12-31")
     step_days = 14
 
     results = []
-    current = start_epoch.mjd2000
-
-    while current < end_epoch.mjd2000:
-        t1 = pk.epoch(current, "mjd2000")
-        r1, v1 = p1.eph(t1)
+    jd = jd_start
+    while jd < jd_end:
+        try:
+            r1, v1 = _planet_state(db, jd)
+        except Exception:
+            jd += step_days
+            continue
         for tof_days in tof_options:
-            t2 = pk.epoch(current + tof_days, "mjd2000")
-            r2, v2 = p2.eph(t2)
             try:
-                lambert = pk.lambert_problem(
-                    r1=r1, r2=r2, tof=tof_days * 86400.0, mu=pk.MU_SUN
-                )
-                v_sc_dep = lambert.get_v1()[0]
-                v_sc_arr = lambert.get_v2()[0]
-                dv_dep = math.sqrt(sum((a - b)**2 for a, b in zip(v_sc_dep, v1)))
-                dv_arr = math.sqrt(sum((a - b)**2 for a, b in zip(v_sc_arr, v2)))
-                total_dv = (dv_dep + dv_arr) / 1000.0  # km/s
-
-                dep_date = datetime.strptime("2000-01-01", "%Y-%m-%d")
-                from datetime import timedelta
-                dep_str = (dep_date + timedelta(days=current)).strftime("%Y-%m-%d")
-                arr_str = (dep_date + timedelta(days=current + tof_days)).strftime("%Y-%m-%d")
-
+                r2, v2 = _planet_state(ab, jd + tof_days)
+                v_sc_dep, v_sc_arr = _lambert(r1, r2, tof_days * 86400.0)
+                dv_dep = math.sqrt(sum((a-b)**2 for a,b in zip(v_sc_dep, v1)))
+                dv_arr = math.sqrt(sum((a-b)**2 for a,b in zip(v_sc_arr, v2)))
                 results.append({
-                    "departure_date": dep_str,
-                    "arrival_date": arr_str,
+                    "departure_date": _jd_to_date(jd),
+                    "arrival_date":   _jd_to_date(jd + tof_days),
                     "tof_days": tof_days,
-                    "total_dv_km_s": round(total_dv, 3),
+                    "total_dv_km_s": round(dv_dep + dv_arr, 3),
                 })
             except Exception:
-                pass  # no valid solution for this combination
-        current += step_days
+                pass
+        jd += step_days
 
     if not results:
         return {"error": "No valid launch windows found in the specified range"}
@@ -355,11 +468,9 @@ def delta_v_budget(
     if mt == "interplanetary":
         if departure_date and dest in PLANET_MAP:
             try:
-                import pykep as pk
                 from datetime import timedelta
-                t1 = pk.epoch_from_string(departure_date + " 00:00:00")
-                arr_str_base = datetime.strptime("2000-01-01", "%Y-%m-%d")
-                arr_date = (arr_str_base + timedelta(days=t1.mjd2000 + 200)).strftime("%Y-%m-%d")
+                jd1 = _date_to_jd(departure_date)
+                arr_date = _jd_to_date(jd1 + 200)
                 lambert_result = lambert_trajectory("earth", dest, departure_date, arr_date)
                 tmi_dv = lambert_result.get("dv_departure_km_s", 3.6) if "error" not in lambert_result else 3.6
             except Exception:
