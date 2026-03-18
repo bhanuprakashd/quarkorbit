@@ -60,11 +60,13 @@ DOMAIN_CONFIG = {
 
 _AI_TERMS = [
     "machine learning", "neural network", "deep learning", "artificial intelligence",
-    "transformer", "reinforcement learning", "large language model", "llm",
-    "foundation model", "diffusion model", "convolutional", "lstm",
-    "random forest", "gradient boosting", "classification", "regression",
-    "clustering", "generative", "attention mechanism", "autoencoder",
+    "transformer", "reinforcement learning", "large language model",
+    "foundation model", "diffusion model", "convolutional neural network", "lstm",
+    "random forest", "gradient boosting", "attention mechanism", "autoencoder",
+    "generative model", "language model",
 ]
+
+_AI_ARXIV_CATS = {"cs.ai", "cs.lg", "stat.ml", "cs.cv", "cs.cl", "cs.ne"}
 
 
 def _ai_relevance_score(paper: dict) -> float:
@@ -75,8 +77,10 @@ def _ai_relevance_score(paper: dict) -> float:
 
     if _has_ai(paper.get("title") or ""):
         return 1.0
-    cats = " ".join(paper.get("categories") or [])
-    if _has_ai(cats):
+    # Check categories: handle both arXiv codes (cs.LG) and OpenAlex names (Machine Learning)
+    cats = paper.get("categories") or []
+    cats_lower = {c.lower() for c in cats}
+    if cats_lower & _AI_ARXIV_CATS or _has_ai(" ".join(cats)):
         return 0.7
     if _has_ai(paper.get("summary") or ""):
         return 0.4
