@@ -22,14 +22,14 @@ OPENALEX_HEADERS = {
 
 # Verified concept IDs — do not change without checking api.openalex.org/concepts
 OPENALEX_CONCEPTS = {
-    "quantum":        ["C62520636", "C119382340"],   # Quantum mechanics, Quantum computing
-    "ai":             ["C154945302"],                 # Artificial intelligence
-    "ml":             ["C119857082"],                 # Machine learning
-    "astronomy":      ["C1276947"],                   # Astronomy
-    "cosmology":      ["C26405456"],                  # Cosmology
-    "aerospace":      ["C146978453"],                 # Aerospace engineering
-    "communications": ["C76155785"],                  # Telecommunications
-    "spacetech":      ["C104060986"],                 # Space exploration
+    "quantum":        ["C62520636", "C119382340", "C154945302", "C119857082"],  # Quantum mechanics, Quantum computing, AI, ML
+    "ai":             ["C154945302", "C119857082"],                              # AI, ML
+    "ml":             ["C119857082", "C154945302"],                              # ML, AI
+    "astronomy":      ["C1276947",   "C154945302", "C119857082"],               # Astronomy, AI, ML
+    "cosmology":      ["C26405456",  "C154945302", "C119857082"],               # Cosmology, AI, ML
+    "aerospace":      ["C146978453", "C154945302", "C119857082"],               # Aerospace engineering, AI, ML
+    "communications": ["C76155785",  "C154945302", "C119857082"],               # Telecommunications, AI, ML
+    "spacetech":      ["C104060986", "C154945302", "C119857082"],               # Space exploration, AI, ML
 }
 
 OPENALEX_SELECT = (
