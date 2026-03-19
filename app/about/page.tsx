@@ -32,7 +32,7 @@ const team = [
   {
     name: 'Dr. Alex Rivera',
     role: 'Head of Education',
-    bio: 'Passionate about democratizing AI education globally.',
+    bio: 'Passionate about democratizing Space Sciences with AI globally.',
     image: 'AR',
   },
   {
