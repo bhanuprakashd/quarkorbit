@@ -402,6 +402,8 @@ function SatelliteTrackerContent() {
               selectedRecord={selected?.record ?? null}
               selectedId={selected?.sat.id ?? null}
               followMode={followMode}
+              simRate={simClock.paused ? 0 : simClock.rate}
+              simTime={currentSimTime()}
             />
           )}
 
@@ -627,7 +629,7 @@ function SatelliteTrackerContent() {
                       {!passesLoading && passes.length === 0 && (
                         <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, margin: 0 }}>No visible passes in the next 24 hours</p>
                       )}
-                      {!passesLoading && passes.map((p, i) => (
+                      {!passesLoading && passes.slice(0, 3).map((p, i) => (
                         <div key={i} style={{ display: 'flex', gap: 8, fontSize: 12, color: 'rgba(255,255,255,0.8)', marginBottom: 4 }}>
                           <span>🛰</span>
                           <span>{new Date(p.riseUtc).toISOString().slice(11, 16)} UTC</span>

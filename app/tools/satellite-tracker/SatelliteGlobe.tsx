@@ -61,9 +61,11 @@ interface SatPointsProps {
   onTick: (secondsAgo: number) => void;
   positionsRef: React.MutableRefObject<Float32Array>;
   idsRef: React.MutableRefObject<Int32Array>;
+  simRate: number;
+  simTime: number;
 }
 
-function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick, positionsRef, idsRef }: SatPointsProps) {
+function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick, positionsRef, idsRef, simRate, simTime }: SatPointsProps) {
   const pointsRef = useRef<THREE.Points>(null!);
   const colorAttrRef = useRef<THREE.BufferAttribute>(null!);
   const workerRef = useRef<Worker | null>(null);
@@ -154,6 +156,16 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   useFrame(() => {
     onTick(Math.round((Date.now() - lastTickRef.current) / 1000));
   });
+
+  useEffect(() => {
+    if (!workerRef.current) return;
+    const intervalMs = simRate === 0 ? 999_999_999
+      : simRate <= 10 ? 2_000
+      : simRate === 60 ? 500
+      : simRate === 600 ? 200
+      : 100;
+    workerRef.current.postMessage({ type: 'SET_RATE', intervalMs, simTime });
+  }, [simRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!colorAttrRef.current) return;
@@ -367,10 +379,13 @@ interface SatelliteGlobeProps {
   selectedRecord: SatelliteRecord | null;
   selectedId: number | null;
   followMode: boolean;
+  simRate: number;
+  simTime: number;
 }
 
 export default function SatelliteGlobe({
   tles, filterCategory, onSelectSat, onCountUpdate, onTickUpdate, selectedRecord, selectedId, followMode,
+  simRate, simTime,
 }: SatelliteGlobeProps) {
   const [webglOk] = useState(() => typeof window === 'undefined' || isWebGLAvailable());
   const recordsRef = useRef<SatelliteRecord[]>([]);
@@ -418,6 +433,8 @@ export default function SatelliteGlobe({
           onTick={onTickUpdate}
           positionsRef={positionsRef}
           idsRef={idsRef}
+          simRate={simRate}
+          simTime={simTime}
         />
       )}
       <OrbitOverlay selectedRecord={selectedRecord} />
