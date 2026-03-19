@@ -175,34 +175,172 @@ AI selects propulsion automatically based on distance and explains the choice.
 - **Nearby stars:** ~50 within 20 ly — HYG catalog (public domain, x/y/z in parsecs)
 - **Galaxies:** Milky Way + ~10 Local Group members — hardcoded positions
 
-## API Endpoints
+## API Endpoints & Schemas
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/api/navigator/plan` | `{src, dest, date?}` → AI returns 2-3 routes + explanation + narration |
-| `POST` | `/api/navigator/chat` | `{messages, session_id, route_context?}` → mid-flight Q&A |
-| `GET` | `/api/navigator/bodies` | Returns all renderable bodies with positions for given date |
-| `GET` | `/api/navigator/porkchop` | `?src=earth&dest=mars&year=2026` → 30x30 ΔV grid |
+### Request/Response Models (Pydantic)
+
+```python
+# POST /api/navigator/plan
+class NavigatorPlanRequest(BaseModel):
+    src: str          # e.g. "earth", "titan", "alpha_centauri", "andromeda"
+    dest: str         # same format
+    departure_date: str | None = None  # YYYY-MM-DD, optional
+
+class NarrationBlock(BaseModel):
+    t: float          # normalized 0-1
+    text: str
+
+class RouteOption(BaseModel):
+    route_type: str   # "direct", "gravity_assist", "fuel_optimal"
+    waypoints: list[dict]  # [{t, x_au, y_au, z_au, phase, label}]
+    total_dv_km_s: float
+    travel_time_days: float
+    propulsion: str
+    via: list[str] | None = None  # gravity assist bodies
+    narration: list[NarrationBlock]
+
+class NavigatorPlanResponse(BaseModel):
+    routes: list[RouteOption]
+    explanation: str   # AI reasoning for route recommendations
+    recommended: int   # index into routes[]
+
+# POST /api/navigator/chat
+class NavigatorChatRequest(BaseModel):
+    messages: list[dict]    # [{role, content}]
+    session_id: str
+    route_context: dict | None = None  # active route summary injected into system prompt
+
+class NavigatorChatResponse(BaseModel):
+    response: str
+    tool_calls: list[dict]
+
+# GET /api/navigator/bodies?date=2026-06-15
+# Returns NavigatorBodiesResponse
+
+class BodyInfo(BaseModel):
+    name: str
+    type: str         # "planet", "moon", "star", "galaxy"
+    x: float          # AU for planetary, parsecs for stars, Mpc for galaxies
+    y: float
+    z: float
+    unit: str         # "au", "pc", "mpc"
+    parent: str | None = None  # e.g. "jupiter" for moons
+    radius_km: float | None = None
+    texture: str | None = None  # asset filename
+
+class NavigatorBodiesResponse(BaseModel):
+    date: str
+    bodies: list[BodyInfo]
+
+# GET /api/navigator/porkchop?src=earth&dest=mars&year=2026
+class PorkchopResponse(BaseModel):
+    src: str
+    dest: str
+    departure_dates: list[str]  # 30 dates
+    arrival_dates: list[str]    # 30 dates
+    dv_grid: list[list[float]]  # 30x30 ΔV values, null for invalid
+    best: dict                  # {departure_date, arrival_date, dv_km_s}
+```
+
+### Endpoint Summary
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| `POST` | `/api/navigator/plan` | `NavigatorPlanRequest` | `NavigatorPlanResponse` |
+| `POST` | `/api/navigator/chat` | `NavigatorChatRequest` | `NavigatorChatResponse` |
+| `GET` | `/api/navigator/bodies` | `?date=YYYY-MM-DD` | `NavigatorBodiesResponse` |
+| `GET` | `/api/navigator/porkchop` | `?src=earth&dest=mars&year=2026` | `PorkchopResponse` |
+
+### Session & Route Context Management
+
+The navigator uses a **separate `InMemorySessionService`** from the mission planner (different `app_name = "navigator"`). When a user selects a route from `/plan`, the frontend stores the chosen `RouteOption` and passes a summary as `route_context` in subsequent `/chat` calls. This context is injected into the ADK agent's system prompt so the AI knows the active route, current phase, and waypoints.
+
+Both `/plan` and `/chat` use the **ADK agent pattern** (same as mission planner). The `/plan` endpoint triggers tool calls to compute routes; `/chat` has the same tools available for follow-up calculations but primarily answers questions using the injected route context.
 
 ### Caching
 
-- Bodies/positions: 1-hour in-memory cache
-- Porkchop grids: 24-hour cache (expensive, rarely changes)
+- Bodies/positions: 1-hour in-memory cache (same pattern as `_debris_cache`)
+- Porkchop grids: 24-hour cache keyed by `(src, dest, year)`. First cold call may take 5-10 seconds (900 Lambert solves); frontend shows a loading skeleton. Uses `asyncio.Lock` to prevent duplicate computation (same pattern as `satellite_tracker.py`).
 - Routes: no cache (user-dependent)
+
+## Gravity Assist Route Details
+
+The `gravity_assist_route(src, dest, via)` function:
+
+- `via` is an **ordered list** of flyby bodies, e.g. `["venus", "earth", "jupiter"]` for a VEJGA trajectory
+- Computation: chain Lambert solutions leg-by-leg. For each leg `(body_i → body_i+1)`, solve Lambert with estimated flyby dates
+- Flyby dates are optimized by scanning ±30 days around synodic period estimates, picking the combination with lowest total ΔV
+- **Patched conic simplification**: each flyby is modeled as an instantaneous velocity change at the planet's sphere of influence. No hyperbolic trajectory inside the SOI is computed — this is standard for preliminary mission design (same approach as NASA's trajectory browser)
+- If no valid flyby geometry exists, the function returns `{"error": "No valid flyby at [body] for these dates. Try different departure date or flyby sequence."}`
+
+## Interstellar Travel Time Formula
+
+For interstellar and intergalactic routes, travel time is computed with a **constant-acceleration/deceleration model**:
+
+```
+Given: distance d, max_speed v_max, acceleration a = thrust / mass
+
+Phase 1 — Accelerate: t_accel = v_max / a, d_accel = 0.5 * a * t_accel²
+Phase 2 — Cruise: d_cruise = d - 2 * d_accel, t_cruise = d_cruise / v_max
+Phase 3 — Decelerate: same as Phase 1
+
+Total time = 2 * t_accel + t_cruise
+If d < 2 * d_accel: no cruise phase, t = 2 * sqrt(d / a)
+```
+
+Acceleration values per propulsion type:
+- Chemical: 10 m/s² (high thrust, short burn — effectively impulsive)
+- Ion: 0.001 m/s² (continuous low thrust)
+- Nuclear thermal: 5 m/s²
+- Fusion: 0.05 m/s² (continuous)
+- Solar sail: 0.006 m/s² (at 1 AU, decreases with distance)
+- Warp: AI returns a fictional estimate with Alcubierre disclaimer
+
+## Star & Galaxy Data Sources
+
+### HYG Star Catalog
+
+- **Source:** `hygdata_v41.csv` from the HYG Database (public domain, astronexus.com)
+- **Shipped as:** `quarkorbit-backend/data/hyg_nearby_50.json` — pre-filtered to ~50 stars within 20 ly
+- **Fields used:** `proper` (name), `x`/`y`/`z` (parsecs, heliocentric Cartesian), `mag` (apparent magnitude), `spect` (spectral type for color)
+- **Loaded at startup** into `_bodies_cache`, converted to `BodyInfo` with `unit="pc"`
+
+### Galaxy Data
+
+- **Hardcoded** in `space_navigator.py` as a `_GALAXIES` list (~10 entries)
+- Milky Way center: (0, 0, 0) at origin in Mpc coordinates
+- Andromeda: (0.77, 0, 0) Mpc (simplified)
+- Local Group members from NASA/IPAC Extragalactic Database (NED) public data
+- `unit="mpc"` (megaparsecs)
+
+### Coordinate System
+
+- Planetary zone: heliocentric ecliptic, AU
+- Interstellar zone: heliocentric Cartesian, parsecs (from HYG)
+- Intergalactic zone: galactocentric, Mpc
+- Frontend handles scale transitions by multiplying coordinates into a unified Three.js scene unit
 
 ## Error Handling
 
 - Invalid body names → AI suggests closest match ("Did you mean Europa?")
-- No Lambert solution → AI explains why and suggests better dates
-- Interstellar routes → AI labels estimates as theoretical
-- Intergalactic routes → AI labels as sci-fi with Alcubierre disclaimer
+- No Lambert solution → AI explains why and suggests better dates near the next launch window
+- Interstellar routes → AI labels estimates as theoretical with propulsion type disclaimer
+- Intergalactic routes → AI labels as sci-fi: "No known physics allows practical travel at this scale..."
+- Porkchop cold cache → frontend shows loading skeleton, endpoint returns within 10s
 
 ## Testing
 
-- Unit tests for route computation against known Lambert solutions
-- Test waypoint splines produce smooth paths (no position jumps)
-- Test narration script covers all route phases
-- Frontend visual regression on Three.js scene
+**Test file:** `quarkorbit-backend/tests/test_space_navigator.py` (pytest)
+
+- `test_compute_route_earth_mars` — verify waypoint count (50-100), monotonic `t` values, known ΔV within 10% of published Earth-Mars values
+- `test_gravity_assist_route` — Earth→Saturn via Jupiter, verify total ΔV < direct route ΔV
+- `test_porkchop_grid` — verify 30x30 grid returned, best window matches `launch_windows` output
+- `test_interstellar_estimate` — Alpha Centauri at fusion speed, verify travel time ~85 years
+- `test_get_universe_bodies` — verify all 8 planets + Pluto + ~20 moons + ~50 stars returned
+- `test_invalid_body` — verify error dict returned (not exception)
+- `test_waypoint_smoothness` — verify no position jumps > 0.5 AU between consecutive waypoints
+
+**Frontend:** manual visual regression (Three.js scene rendering). Consider Playwright screenshot tests if time permits.
 
 ## Visual Style
 
