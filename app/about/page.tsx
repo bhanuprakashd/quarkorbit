@@ -32,7 +32,7 @@ const team = [
   {
     name: 'Dr. Alex Rivera',
     role: 'Head of Education',
-    bio: 'Former professor at Stanford. democratizing AI education globally.',
+    bio: 'Passionate about democratizing AI education globally.',
     image: 'AR',
   },
   {
@@ -49,14 +49,8 @@ const team = [
   },
 ];
 
-const advisors = [
-  { name: 'Dr. Michio Kaku', role: 'Futurist, City College' },
-  { name: 'Prof. Lisa Randall', role: 'Physicist, Harvard' },
-  { name: 'Dr. Pete Worden', role: 'Former NASA Ames Director' },
-];
-
 const partners = [
-  'NASA', 'ESA', 'JPL', 'MIT', 'Stanford', 'Caltech', 'Flatiron Institute', 'Google Research'
+  'NASA', 'ESA', 'JPL', 'Flatiron Institute', 'Google Research'
 ];
 
 export default function AboutPage() {
@@ -241,34 +235,6 @@ export default function AboutPage() {
                   {member.bio}
                 </p>
               </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section style={{ padding: '80px 0' }}>
-        <div className="container">
-          <h2 style={{ fontSize: '28px', fontWeight: 700, marginBottom: '40px', textAlign: 'center' }}>Advisory Board</h2>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: '40px',
-            flexWrap: 'wrap',
-          }}>
-            {advisors.map((advisor, index) => (
-              <div
-                key={advisor.name}
-                style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '16px',
-                  padding: '24px 40px',
-                  textAlign: 'center',
-                }}
-              >
-                <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '4px' }}>{advisor.name}</h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{advisor.role}</p>
-              </div>
             ))}
           </div>
         </div>
