@@ -137,10 +137,7 @@ MOCK_DEBRIS = [
 
 def transform_neo(neo: dict) -> Optional[dict]:
     """Transform a NASA NeoWs NEO object to the frontend DebrisObject schema.
-    Returns None if the NEO lacks required orbital data."""
-    if "orbital_data" not in neo:
-        return None
-
+    Works with or without orbital_data (the /feed endpoint omits it)."""
     try:
         approach = neo["close_approach_data"][0]
         diam = neo["estimated_diameter"]["meters"]
@@ -150,7 +147,11 @@ def transform_neo(neo: dict) -> Optional[dict]:
         miss_km = float(approach["miss_distance"]["kilometers"])
         miss_au = float(approach["miss_distance"]["astronomical"])
         velocity = float(approach["relative_velocity"]["kilometers_per_second"])
-        inclination = float(neo["orbital_data"].get("inclination", "0"))
+
+        orbital = neo.get("orbital_data") or {}
+        inclination = float(orbital.get("inclination", "0") or "0")
+        orbit_class_info = orbital.get("orbit_class") or {}
+        orbit_class = orbit_class_info.get("orbit_class_type", "Unknown")
 
         return {
             "id": neo["id"],
@@ -164,7 +165,7 @@ def transform_neo(neo: dict) -> Optional[dict]:
             else 0.0001,
             "risk_score": compute_risk_score(diameter_m, miss_km),
             "close_approach_date": approach["close_approach_date"],
-            "orbit_class": neo["orbital_data"]["orbit_class"]["orbit_class_type"],
+            "orbit_class": orbit_class,
             "h_mag": float(neo.get("absolute_magnitude_h", 0)),
             "trajectory": compute_trajectory(neo["id"], miss_au, inclination),
         }
