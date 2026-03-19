@@ -213,6 +213,14 @@ interface OrbitOverlayProps {
 }
 
 function OrbitOverlay({ selectedRecord }: OrbitOverlayProps) {
+  const footprintFillRef = useRef<THREE.Mesh>(null!);
+  const footprintOutlineRef = useRef<THREE.Line>(null!) as any;
+
+  useEffect(() => {
+    if (footprintFillRef.current) footprintFillRef.current.renderOrder = 2;
+    if (footprintOutlineRef.current) footprintOutlineRef.current.renderOrder = 3;
+  }, []);
+
   const overlays = useMemo(() => {
     if (!selectedRecord) return null;
 
@@ -250,7 +258,7 @@ function OrbitOverlay({ selectedRecord }: OrbitOverlayProps) {
       const cx = Math.cos(latRad) * Math.cos(lonRad);
       const cy = Math.sin(latRad);
       const cz = -(Math.cos(latRad) * Math.sin(lonRad));
-      const segments = footPositions.length / 3;
+      const segments = Math.floor(footPositions.length / 3);
       fillTriangles = new Float32Array(segments * 9);
       for (let i = 0; i < segments; i++) {
         const j = (i + 1) % segments;
@@ -295,7 +303,7 @@ function OrbitOverlay({ selectedRecord }: OrbitOverlayProps) {
 
       {/* Coverage footprint ring (outline) */}
       {closedFoot.length > 0 && (
-        <line>
+        <line ref={footprintOutlineRef as any}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[closedFoot, 3]} />
           </bufferGeometry>
@@ -305,7 +313,7 @@ function OrbitOverlay({ selectedRecord }: OrbitOverlayProps) {
 
       {/* Coverage footprint fill (15% opacity disc) */}
       {fillTriangles.length > 0 && (
-        <mesh>
+        <mesh ref={footprintFillRef}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[fillTriangles, 3]} />
           </bufferGeometry>
