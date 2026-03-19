@@ -8,6 +8,7 @@ import {
   SceneData, circularOrbitRing, hohmannArc,
   planetOrbitRing, solarArc, planetPositionAtDate,
   PLANET_SMA_AU, PLANET_COLORS,
+  MOON_DATA, MoonEntry, moonOrbitRing,
 } from './orbitMath';
 
 const PLANET_SIZES_KM: Record<string, number> = {
@@ -189,6 +190,64 @@ function Planet({
   );
 }
 
+const MOON_SPEED = 500; // 500× real-time so orbits are visually animated
+
+function MoonSystem({ planetPosition, planetName }: {
+  planetPosition: THREE.Vector3;
+  planetName: string;
+}) {
+  const moons = MOON_DATA.filter(m => m.parent === planetName);
+  if (moons.length === 0) return null;
+
+  return (
+    <>
+      {moons.map(moon => (
+        <MoonOrbit key={moon.name} moon={moon} planetPosition={planetPosition} />
+      ))}
+    </>
+  );
+}
+
+function MoonOrbit({ moon, planetPosition }: { moon: MoonEntry; planetPosition: THREE.Vector3 }) {
+  const meshRef = useRef<THREE.Mesh>(null!);
+  const orbitRing = useMemo(
+    () => moonOrbitRing(planetPosition, moon.displayRadius),
+    // Use scalar coords as deps — Vector3 is a new object reference each render
+    [planetPosition.x, planetPosition.y, planetPosition.z, moon.displayRadius],
+  );
+
+  useFrame(() => {
+    if (!meshRef.current) return;
+    const angle = (Date.now() / 1000) * (2 * Math.PI / Math.abs(moon.periodDays * 86400)) * MOON_SPEED;
+    const sign = moon.periodDays < 0 ? -1 : 1;
+    meshRef.current.position.set(
+      planetPosition.x + moon.displayRadius * Math.cos(sign * angle),
+      planetPosition.y,
+      planetPosition.z + moon.displayRadius * Math.sin(sign * angle),
+    );
+  });
+
+  return (
+    <>
+      <Line points={orbitRing} color="#ffffff" lineWidth={0.4} transparent opacity={0.08} />
+      <mesh ref={meshRef} position={[planetPosition.x + moon.displayRadius, planetPosition.y, planetPosition.z]}>
+        <sphereGeometry args={[0.025, 8, 8]} />
+        <meshStandardMaterial color={moon.color} emissive={moon.color} emissiveIntensity={1.2} />
+      </mesh>
+      {moon.displayRadius > 0.5 && (
+        <Html
+          position={[planetPosition.x + moon.displayRadius + 0.04, planetPosition.y + 0.04, planetPosition.z]}
+          center
+        >
+          <span style={{ color: moon.color, fontSize: '9px', opacity: 0.7, whiteSpace: 'nowrap', textShadow: '0 0 4px #000' }}>
+            {moon.name}
+          </span>
+        </Html>
+      )}
+    </>
+  );
+}
+
 function AllPlanets({ sceneRadius, activePlanets, date }: {
   sceneRadius: number;
   activePlanets: string[];
@@ -347,6 +406,8 @@ function SolarScene({
         isActive={true}
         isDeparture={true}
       />
+      <MoonSystem planetPosition={ec(...r1_au)} planetName={departure_body} />
+
       <Planet
         name={arrival_body}
         position={ec(...r2_au)}
@@ -354,6 +415,7 @@ function SolarScene({
         isActive={true}
         isArrival={true}
       />
+      <MoonSystem planetPosition={ec(...r2_au)} planetName={arrival_body} />
 
       {otherArcs.map(({ arc: otherArc }, idx) => (
         otherArc && otherArc.length > 1 && (
@@ -423,13 +485,15 @@ function SolarPositionsScene({ planets }: {
       <KuiperBeltAsteroids sceneRadius={sceneRadius} />
       
       {planets.map(({ name, x_au, y_au, z_au }) => (
-        <Planet
-          key={name}
-          name={name}
-          position={ec(x_au, y_au, z_au)}
-          sceneRadius={sceneRadius}
-          isActive={true}
-        />
+        <group key={name}>
+          <Planet
+            name={name}
+            position={ec(x_au, y_au, z_au)}
+            sceneRadius={sceneRadius}
+            isActive={true}
+          />
+          <MoonSystem planetPosition={ec(x_au, y_au, z_au)} planetName={name} />
+        </group>
       ))}
     </>
   );
