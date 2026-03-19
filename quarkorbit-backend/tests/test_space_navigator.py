@@ -53,3 +53,31 @@ def test_gravity_assist_earth_saturn_via_jupiter():
         assert result["total_dv_km_s"] > 0
         assert result["route_type"] == "gravity_assist"
         assert len(result["waypoints"]) >= 50
+
+
+from tools.space_navigator import porkchop_grid, interstellar_estimate, get_universe_bodies
+
+def test_porkchop_grid_earth_mars():
+    result = porkchop_grid("earth", "mars", 2026)
+    assert "dv_grid" in result
+    assert len(result["departure_dates"]) == 30
+    assert len(result["arrival_dates"]) == 30
+    assert len(result["dv_grid"]) == 30
+    assert len(result["dv_grid"][0]) == 30
+    assert "best" in result
+    assert result["best"]["dv_km_s"] > 0
+
+def test_interstellar_estimate_alpha_centauri():
+    result = interstellar_estimate("Sol", "Alpha Centauri A", "fusion")
+    assert "error" not in result
+    assert result["travel_time_years"] > 50
+    assert result["propulsion"] == "fusion"
+    assert result["distance_ly"] > 4.0
+
+def test_get_universe_bodies():
+    result = get_universe_bodies("2026-06-15")
+    assert "bodies" in result
+    types = set(b["type"] for b in result["bodies"])
+    assert "planet" in types
+    assert "star" in types
+    assert len(result["bodies"]) > 30

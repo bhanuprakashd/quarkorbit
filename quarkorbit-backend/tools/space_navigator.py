@@ -3,7 +3,9 @@ AI Space Navigator -- route computation + ADK agent.
 Builds on mission_planner.py orbital mechanics.
 """
 
+import json
 import math
+import os
 from tools.mission_planner import (
     lambert_trajectory,
     launch_windows,
@@ -17,6 +19,8 @@ from tools.mission_planner import (
 )
 
 # -- All navigable bodies ------------------------------------------------
+_DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
+
 BODY_MAP = {
     **PLANET_MAP,
     "moon": "moon",
@@ -294,3 +298,199 @@ def gravity_assist_route(src: str, dest: str, via: list[str], departure_date: st
         "departure_date": departure_date,
         "arrival_date": current_date,
     }
+
+
+# -- Porkchop Grid --------------------------------------------------------
+
+def porkchop_grid(src: str, dest: str, year: int) -> dict:
+    """30x30 Lambert DV grid for porkchop plot visualization."""
+    src_p = _resolve_body(src) or src
+    dest_p = _resolve_body(dest) or dest
+    if src_p not in PLANET_MAP or dest_p not in PLANET_MAP:
+        return {"error": "Both src and dest must be planets for porkchop plot"}
+
+    jd_start = _date_to_jd(f"{year}-01-01")
+    dep_step = 365.0 / 30
+    dep_dates = [_jd_to_date(jd_start + i * dep_step) for i in range(30)]
+
+    arr_step = (900 - 60) / 30
+    arr_dates = [_jd_to_date(jd_start + 60 + i * arr_step) for i in range(30)]
+
+    grid = []
+    best = None
+    for dep in dep_dates:
+        row = []
+        for arr in arr_dates:
+            result = lambert_trajectory(src_p, dest_p, dep, arr)
+            if "error" in result:
+                row.append(None)
+            else:
+                dv = result["total_dv_km_s"]
+                row.append(round(dv, 2))
+                if best is None or dv < best["dv_km_s"]:
+                    best = {"departure_date": dep, "arrival_date": arr, "dv_km_s": round(dv, 2)}
+        grid.append(row)
+
+    return {
+        "src": src, "dest": dest,
+        "departure_dates": dep_dates, "arrival_dates": arr_dates,
+        "dv_grid": grid,
+        "best": best or {"departure_date": dep_dates[0], "arrival_date": arr_dates[0], "dv_km_s": 0},
+    }
+
+
+# -- Interstellar Estimates ------------------------------------------------
+
+_PROPULSION = {
+    "chemical":   {"max_speed_c": 0.00005, "accel_ms2": 10.0, "label": "Chemical (current tech)"},
+    "ion":        {"max_speed_c": 0.0003,  "accel_ms2": 0.001, "label": "Ion drive (Dawn-class)"},
+    "nuclear":    {"max_speed_c": 0.00013, "accel_ms2": 5.0, "label": "Nuclear thermal (NERVA)"},
+    "fusion":     {"max_speed_c": 0.05,    "accel_ms2": 0.05, "label": "Fusion (Project Daedalus)"},
+    "solar_sail": {"max_speed_c": 0.01,    "accel_ms2": 0.006, "label": "Solar sail (Breakthrough Starshot)"},
+    "warp":       {"max_speed_c": 100.0,   "accel_ms2": None, "label": "Warp drive (Alcubierre, fictional)"},
+}
+
+_C_KMS = 299792.458
+_LY_KM = 9.461e12
+_PC_LY = 3.26156
+
+
+def _load_stars() -> list[dict]:
+    with open(os.path.join(_DATA_DIR, "hyg_nearby_50.json")) as f:
+        return json.load(f)
+
+
+def _load_galaxies() -> list[dict]:
+    with open(os.path.join(_DATA_DIR, "galaxies.json")) as f:
+        return json.load(f)
+
+
+def _star_distance_ly(name1: str, name2: str, stars: list[dict]) -> float | None:
+    s1 = next((s for s in stars if s["name"].lower() == name1.lower()), None)
+    s2 = next((s for s in stars if s["name"].lower() == name2.lower()), None)
+    if not s1 or not s2:
+        return None
+    dx = (s1["x_pc"] - s2["x_pc"]) * _PC_LY
+    dy = (s1["y_pc"] - s2["y_pc"]) * _PC_LY
+    dz = (s1["z_pc"] - s2["z_pc"]) * _PC_LY
+    return math.sqrt(dx**2 + dy**2 + dz**2)
+
+
+def interstellar_estimate(src_star: str, dest_star: str, propulsion: str) -> dict:
+    """Theoretical travel time between stars."""
+    if propulsion not in _PROPULSION:
+        return {"error": f"Unknown propulsion. Supported: {list(_PROPULSION.keys())}"}
+
+    stars = _load_stars()
+    dist_ly = _star_distance_ly(src_star, dest_star, stars)
+    if dist_ly is None:
+        return {"error": f"Unknown star. Supported: {[s['name'] for s in stars]}"}
+
+    prop = _PROPULSION[propulsion]
+    dist_km = dist_ly * _LY_KM
+    v_max = prop["max_speed_c"] * _C_KMS
+
+    if prop["accel_ms2"] is None:
+        travel_time_years = dist_ly / prop["max_speed_c"]
+        return {
+            "src": src_star, "dest": dest_star, "distance_ly": round(dist_ly, 3),
+            "propulsion": propulsion, "propulsion_label": prop["label"],
+            "travel_time_years": round(travel_time_years, 1),
+            "max_speed": f"{prop['max_speed_c']}c",
+            "disclaimer": "Alcubierre warp drive is theoretical. No known physics allows FTL travel.",
+        }
+
+    accel = prop["accel_ms2"] / 1000.0
+    t_accel = v_max / accel
+    d_accel = 0.5 * accel * t_accel**2
+
+    if 2 * d_accel >= dist_km:
+        t_total = 2 * math.sqrt(dist_km / accel)
+    else:
+        d_cruise = dist_km - 2 * d_accel
+        t_cruise = d_cruise / v_max
+        t_total = 2 * t_accel + t_cruise
+
+    travel_time_years = t_total / (365.25 * 86400)
+
+    return {
+        "src": src_star, "dest": dest_star, "distance_ly": round(dist_ly, 3),
+        "propulsion": propulsion, "propulsion_label": prop["label"],
+        "travel_time_years": round(travel_time_years, 1),
+        "max_speed": f"{prop['max_speed_c']}c",
+        "accel_ms2": prop["accel_ms2"],
+    }
+
+
+# -- Universe Bodies -------------------------------------------------------
+
+_bodies_cache: dict | None = None
+_bodies_cache_date: str | None = None
+
+
+def get_universe_bodies(date: str) -> dict:
+    """Return all renderable bodies with positions."""
+    global _bodies_cache, _bodies_cache_date
+    if _bodies_cache and _bodies_cache_date == date:
+        return _bodies_cache
+
+    bodies = []
+    jd = _date_to_jd(date)
+
+    planet_radii = {
+        "mercury": 2439.7, "venus": 6051.8, "earth": 6371.0, "mars": 3389.5,
+        "jupiter": 69911, "saturn": 58232, "uranus": 25362, "neptune": 24622,
+    }
+    planet_textures = {
+        "mercury": "mercury.jpg", "venus": "venus.jpg", "earth": "earth.jpg",
+        "mars": "mars.jpg", "jupiter": "jupiter.jpg", "saturn": "saturn.jpg",
+        "uranus": "uranus.jpg", "neptune": "neptune.jpg",
+    }
+
+    for name in PLANET_MAP:
+        try:
+            r, _ = _planet_state(name, jd)
+            x, y, z = _eq_to_ecl(r[0] / _AU_KM, r[1] / _AU_KM, r[2] / _AU_KM)
+            bodies.append({
+                "name": name, "type": "planet",
+                "x": round(x, 6), "y": round(y, 6), "z": round(z, 6),
+                "unit": "au", "radius_km": planet_radii.get(name, 5000),
+                "texture": planet_textures.get(name),
+            })
+        except Exception:
+            pass
+
+    for moon_name, parent in MOON_PARENTS.items():
+        parent_body = next((b for b in bodies if b["name"] == parent), None)
+        if parent_body:
+            offset = MOON_ORBIT_AU.get(moon_name, 0.005)
+            bodies.append({
+                "name": moon_name, "type": "moon",
+                "x": round(parent_body["x"] + offset, 6),
+                "y": round(parent_body["y"], 6),
+                "z": round(parent_body["z"], 6),
+                "unit": "au", "parent": parent, "radius_km": None,
+            })
+
+    stars = _load_stars()
+    for star in stars:
+        if star["name"] == "Sol":
+            continue
+        bodies.append({
+            "name": star["name"], "type": "star",
+            "x": round(star["x_pc"], 6), "y": round(star["y_pc"], 6), "z": round(star["z_pc"], 6),
+            "unit": "pc", "spect": star.get("spect"), "mag": star.get("mag"),
+        })
+
+    galaxies = _load_galaxies()
+    for g in galaxies:
+        bodies.append({
+            "name": g["name"], "type": "galaxy",
+            "x": g["x_mpc"], "y": g["y_mpc"], "z": g["z_mpc"],
+            "unit": "mpc", "diameter_kly": g.get("diameter_kly"),
+        })
+
+    result = {"date": date, "bodies": bodies}
+    _bodies_cache = result
+    _bodies_cache_date = date
+    return result

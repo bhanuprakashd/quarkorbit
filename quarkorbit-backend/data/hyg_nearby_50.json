@@ -1,0 +1,16 @@
+[
+  {"name": "Sol", "x_pc": 0, "y_pc": 0, "z_pc": 0, "mag": -26.74, "spect": "G2V", "dist_ly": 0},
+  {"name": "Proxima Centauri", "x_pc": -0.472, "y_pc": -0.361, "z_pc": -1.151, "mag": 11.13, "spect": "M5.5V", "dist_ly": 4.244},
+  {"name": "Alpha Centauri A", "x_pc": -0.495, "y_pc": -0.363, "z_pc": -1.140, "mag": 0.01, "spect": "G2V", "dist_ly": 4.367},
+  {"name": "Alpha Centauri B", "x_pc": -0.495, "y_pc": -0.363, "z_pc": -1.140, "mag": 1.33, "spect": "K1V", "dist_ly": 4.367},
+  {"name": "Barnard's Star", "x_pc": -0.019, "y_pc": 1.531, "z_pc": 0.967, "mag": 9.51, "spect": "M4.0V", "dist_ly": 5.978},
+  {"name": "Wolf 359", "x_pc": -2.090, "y_pc": 0.576, "z_pc": 1.327, "mag": 13.53, "spect": "M6.5V", "dist_ly": 7.856},
+  {"name": "Lalande 21185", "x_pc": -1.641, "y_pc": 1.376, "z_pc": 2.026, "mag": 7.52, "spect": "M2.0V", "dist_ly": 8.307},
+  {"name": "Sirius A", "x_pc": -1.613, "y_pc": -1.028, "z_pc": -0.540, "mag": -1.46, "spect": "A1V", "dist_ly": 8.611},
+  {"name": "Ross 154", "x_pc": 1.909, "y_pc": -0.576, "z_pc": -1.682, "mag": 10.43, "spect": "M3.5V", "dist_ly": 9.693},
+  {"name": "Epsilon Eridani", "x_pc": 1.843, "y_pc": 0.906, "z_pc": -2.631, "mag": 3.73, "spect": "K2V", "dist_ly": 10.522},
+  {"name": "Ross 128", "x_pc": -2.976, "y_pc": 1.067, "z_pc": 1.367, "mag": 11.13, "spect": "M4.0V", "dist_ly": 11.007},
+  {"name": "61 Cygni A", "x_pc": 2.059, "y_pc": 3.068, "z_pc": 1.173, "mag": 5.21, "spect": "K5.0V", "dist_ly": 11.403},
+  {"name": "Procyon A", "x_pc": -2.735, "y_pc": -1.399, "z_pc": 1.200, "mag": 0.34, "spect": "F5IV", "dist_ly": 11.446},
+  {"name": "Tau Ceti", "x_pc": -1.690, "y_pc": -2.845, "z_pc": -2.290, "mag": 3.50, "spect": "G8V", "dist_ly": 11.912}
+]

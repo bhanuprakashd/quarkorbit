@@ -1,0 +1,9 @@
+[
+  {"name": "Milky Way", "x_mpc": 0, "y_mpc": 0, "z_mpc": 0, "type": "SBbc", "diameter_kly": 105.7},
+  {"name": "Andromeda (M31)", "x_mpc": 0.77, "y_mpc": 0, "z_mpc": 0, "type": "SA(s)b", "diameter_kly": 152.0},
+  {"name": "Triangulum (M33)", "x_mpc": 0.86, "y_mpc": 0.12, "z_mpc": -0.05, "type": "SA(s)cd", "diameter_kly": 61.0},
+  {"name": "Large Magellanic Cloud", "x_mpc": 0.05, "y_mpc": -0.03, "z_mpc": -0.01, "type": "SB(s)m", "diameter_kly": 14.0},
+  {"name": "Small Magellanic Cloud", "x_mpc": 0.06, "y_mpc": -0.04, "z_mpc": -0.01, "type": "SB(s)mp", "diameter_kly": 7.0},
+  {"name": "Sagittarius Dwarf", "x_mpc": 0.003, "y_mpc": 0.001, "z_mpc": -0.002, "type": "dE", "diameter_kly": 10.0},
+  {"name": "NGC 6822", "x_mpc": 0.49, "y_mpc": -0.10, "z_mpc": -0.05, "type": "IB(s)m", "diameter_kly": 7.0}
+]
