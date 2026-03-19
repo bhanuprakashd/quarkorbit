@@ -10,7 +10,8 @@ export type SceneData =
       r2_au: [number, number, number];
       tof_days: number;
       departure_body: string;
-      arrival_body: string }
+      arrival_body: string;
+      windows?: { r1_au: [number, number, number]; r2_au: [number, number, number]; tof_days: number; total_dv_km_s: number }[] }
   | { mode: 'solar-positions';
       planets: { name: string; x_au: number; y_au: number; z_au: number }[] };
 
@@ -218,6 +219,7 @@ export function deriveSceneData(toolCalls: ToolCall[]): SceneData {
     case 'launch_windows': {
       if ('error' in r) return { mode: 'idle' };
       const bw = r.best_window as Record<string, unknown>;
+      const windows = r.windows as Array<Record<string, unknown>> | undefined;
       if (!bw?.r1_au || !bw?.r2_au) return { mode: 'idle' };
       return {
         mode: 'solar',
@@ -226,6 +228,12 @@ export function deriveSceneData(toolCalls: ToolCall[]): SceneData {
         tof_days: Number(bw.tof_days),
         departure_body: String(r.departure_body),
         arrival_body: String(r.arrival_body),
+        windows: windows?.map(w => ({
+          r1_au: (w.r1_au || bw.r1_au) as [number, number, number],
+          r2_au: (w.r2_au || bw.r2_au) as [number, number, number],
+          tof_days: Number(w.tof_days || 0),
+          total_dv_km_s: Number(w.total_dv_km_s || 0),
+        })),
       };
     }
     case 'planetary_positions': {

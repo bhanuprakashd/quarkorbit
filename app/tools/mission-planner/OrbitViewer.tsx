@@ -77,7 +77,7 @@ function EarthScene({ r1_km, r2_km, t }: { r1_km: number; r2_km: number; t: numb
 // ── Solar scene ──────────────────────────────────────────────────────
 
 function SolarScene({
-  r1_au, r2_au, tof_days, departure_body, arrival_body, t,
+  r1_au, r2_au, tof_days, departure_body, arrival_body, t, windows,
 }: {
   r1_au: [number, number, number];
   r2_au: [number, number, number];
@@ -85,8 +85,16 @@ function SolarScene({
   departure_body: string;
   arrival_body: string;
   t: number;
+  windows?: { r1_au: [number, number, number]; r2_au: [number, number, number]; tof_days: number; total_dv_km_s: number }[];
 }) {
   const arc = useMemo(() => solarArc(ecTuple(r1_au), ecTuple(r2_au)), [r1_au, r2_au]);
+  const otherArcs = useMemo(() => {
+    if (!windows || windows.length <= 1) return [];
+    return windows.slice(1).map(w => ({
+      arc: solarArc(ecTuple(w.r1_au), ecTuple(w.r2_au)),
+      dv: w.total_dv_km_s,
+    }));
+  }, [windows]);
 
   return (
     <>
@@ -131,7 +139,12 @@ function SolarScene({
         </group>
       ))}
 
-      {/* Transfer arc */}
+      {/* Other transfer arcs (fainter) */}
+      {otherArcs.map(({ arc: otherArc, dv }, idx) => (
+        <Line key={`other-${idx}`} points={otherArc} color="#00ff88" lineWidth={1} transparent opacity={0.25} />
+      ))}
+
+      {/* Best transfer arc */}
       <Line points={arc} color="#00ff88" lineWidth={2} />
       <SpacecraftDot arc={arc} t={t} />
 
@@ -139,6 +152,15 @@ function SolarScene({
       {arc[50] && (
         <Html position={[arc[50].x, arc[50].y + 0.12, arc[50].z]} center>
           <span style={{ color: '#00ff88', fontSize: '10px' }}>{tof_days} days</span>
+        </Html>
+      )}
+
+      {/* Windows count label */}
+      {windows && windows.length > 1 && (
+        <Html position={[0, 2.5, 0]} center>
+          <span style={{ color: '#00d4ff', fontSize: '11px', background: 'rgba(0,0,0,0.6)', padding: '2px 8px', borderRadius: '10px' }}>
+            {windows.length} windows (best: {windows[0].total_dv_km_s.toFixed(2)} km/s)
+          </span>
         </Html>
       )}
     </>
