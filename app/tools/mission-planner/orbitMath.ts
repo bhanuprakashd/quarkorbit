@@ -11,6 +11,8 @@ export type SceneData =
       tof_days: number;
       departure_body: string;
       arrival_body: string;
+      departure_date?: string;
+      arrival_date?: string;
       windows?: { r1_au: [number, number, number]; r2_au: [number, number, number]; tof_days: number; total_dv_km_s: number }[] }
   | { mode: 'solar-positions';
       planets: { name: string; x_au: number; y_au: number; z_au: number }[] };
@@ -19,17 +21,17 @@ export type SceneData =
 // Source: JPL "Approximate Positions of the Planets", Table 1
 // [a(AU), e, i(°), Ω(°), ω(°)]  — ω = ω̄ - Ω (argument of periapsis)
 
-interface OrbElems { a: number; e: number; i: number; O: number; w: number }
+interface OrbElems { a: number; e: number; i: number; O: number; w: number; period: number }
 
 export const PLANET_ELEMS: Record<string, OrbElems> = {
-  mercury: { a: 0.38709927, e: 0.20563593, i:  7.00497902, O:  48.33076593, w:  29.12703 },
-  venus:   { a: 0.72333566, e: 0.00677672, i:  3.39467605, O:  76.67984255, w:  54.92263 },
-  earth:   { a: 1.00000261, e: 0.01671123, i: -0.00001531, O:   0.00000000, w: 102.93768 },
-  mars:    { a: 1.52371034, e: 0.09339410, i:  1.84969142, O:  49.55953891, w: -73.50317 },
-  jupiter: { a: 5.20288700, e: 0.04838624, i:  1.30439695, O: 100.47390909, w: -85.74543 },
-  saturn:  { a: 9.53667594, e: 0.05386179, i:  2.48599187, O: 113.66242448, w: -21.06355 },
-  uranus:  { a: 19.18916464,e: 0.04725744, i:  0.77263783, O:  74.01692503, w:  96.93735 },
-  neptune: { a: 30.06992276,e: 0.00859048, i:  1.77004347, O: 131.78422574, w: -86.81946 },
+  mercury: { a: 0.38709927, e: 0.20563593, i:  7.00497902, O:  48.33076593, w:  29.12703, period: 87.969 },
+  venus:   { a: 0.72333566, e: 0.00677672, i:  3.39467605, O:  76.67984255, w:  54.92263, period: 224.701 },
+  earth:   { a: 1.00000261, e: 0.01671123, i: -0.00001531, O:   0.00000000, w: 102.93768, period: 365.256 },
+  mars:    { a: 1.52371034, e: 0.09339410, i:  1.84969142, O:  49.55953891, w: -73.50317, period: 686.980 },
+  jupiter: { a: 5.20288700, e: 0.04838624, i:  1.30439695, O: 100.47390909, w: -85.74543, period: 4332.589 },
+  saturn:  { a: 9.53667594, e: 0.05386179, i:  2.48599187, O: 113.66242448, w: -21.06355, period: 10759.22 },
+  uranus:  { a: 19.18916464,e: 0.04725744, i:  0.77263783, O:  74.01692503, w:  96.93735, period: 30685.4 },
+  neptune: { a: 30.06992276,e: 0.00859048, i:  1.77004347, O: 131.78422574, w: -86.81946, period: 60189 },
 };
 
 // Backward-compat SMA map for highlight logic
@@ -110,9 +112,89 @@ export function planetOrbitRing(planetName: string, nPoints = 256): THREE.Vector
   return pts;
 }
 
-// ── Solar transfer arc (Keplerian ellipse, input in Three.js coords) ─
-// Inputs are already in Three.js space (ecliptic remapped: [x_ecl, z_ecl, y_ecl]).
-// The arc passes EXACTLY through r1 and r2 with Sun at origin.
+// ── Calculate planet position at a specific date ───────────────────────
+// Uses Kepler's equation: M = E - e*sin(E)
+// J2000 epoch: January 1, 2000, 12:00 TT
+
+const J2000_JD = 2451545.0;
+
+function dateToJD(dateStr: string): number {
+  const d = new Date(dateStr);
+  return d.valueOf() / 86400000 + 2440587.5;
+}
+
+export function planetPositionAtDate(planetName: string, dateStr: string): THREE.Vector3 | null {
+  const el = PLANET_ELEMS[planetName];
+  if (!el) return null;
+
+  const jd = dateToJD(dateStr);
+  const daysSinceJ2000 = jd - J2000_JD;
+  
+  const { a, e, i, O, w, period } = el;
+  
+  // Mean longitude at J2000 (approximate)
+  const L0 = (O + w) * Math.PI / 180;
+  const n = (2 * Math.PI) / period;
+  const M = (L0 + n * daysSinceJ2000) % (2 * Math.PI);
+  
+  // Solve Kepler's equation iteratively
+  let E = M;
+  for (let iter = 0; iter < 10; iter++) {
+    E = M + e * Math.sin(E);
+  }
+  
+  // True anomaly
+  const nu = 2 * Math.atan2(
+    Math.sqrt(1 + e) * Math.sin(E / 2),
+    Math.sqrt(1 - e) * Math.cos(E / 2)
+  );
+  
+  // Distance from Sun
+  const r = a * (1 - e * Math.cos(E));
+  
+  // Position in orbital plane
+  const xp = r * Math.cos(nu);
+  const yp = r * Math.sin(nu);
+  
+  // Rotation to ecliptic frame
+  const iR = i * Math.PI / 180;
+  const OR = O * Math.PI / 180;
+  const wR = w * Math.PI / 180;
+  
+  const cO = Math.cos(OR), sO = Math.sin(OR);
+  const ci = Math.cos(iR), si = Math.sin(iR);
+  const cw = Math.cos(wR), sw = Math.sin(wR);
+  
+  const Q11 = cO * cw - sO * sw * ci;
+  const Q12 = -cO * sw - sO * cw * ci;
+  const Q21 = sO * cw + cO * sw * ci;
+  const Q22 = -sO * sw + cO * cw * ci;
+  const Q31 = si * sw;
+  const Q32 = si * cw;
+  
+  const xe = Q11 * xp + Q12 * yp;
+  const ye = Q21 * xp + Q22 * yp;
+  const ze = Q31 * xp + Q32 * yp;
+  
+  // Ecliptic → Three.js: [x_ecl, z_ecl, y_ecl]
+  return new THREE.Vector3(xe, ze, ye);
+}
+
+// Export function to get all planet positions at a date
+export interface PlanetPosition {
+  name: string;
+  position: THREE.Vector3;
+}
+
+export function getAllPlanetPositionsAtDate(dateStr: string): PlanetPosition[] {
+  return Object.keys(PLANET_ELEMS).map(name => ({
+    name,
+    position: planetPositionAtDate(name, dateStr) || new THREE.Vector3(),
+  })).filter(p => p.position.length() > 0);
+}
+
+// ── Solar transfer arc - Simple elliptical interpolation ─────────────────
+// This creates a smooth arc between two planetary positions
 
 export function solarArc(
   r1_au: [number, number, number],
@@ -124,54 +206,45 @@ export function solarArc(
   const r1m = r1.length();
   const r2m = r2.length();
 
-  if (r1m < 1e-6 || r2m < 1e-6) return [r1, r2];
-
-  // Orbital plane normal h = r1 × r2
-  const h = new THREE.Vector3().crossVectors(r1, r2);
-  if (h.length() < 1e-10) {
-    // Collinear — straight-line fallback
-    return Array.from({ length: nPoints + 1 }, (_, idx) =>
-      r1.clone().lerp(r2, idx / nPoints));
-  }
-  h.normalize();
-
-  // Place r1 at ν = 0 (periapsis direction)
-  const periDir = r1.clone().normalize();
-  // tangDir is perpendicular to periDir in the orbital plane (completes right-hand frame)
-  const tangDir = new THREE.Vector3().crossVectors(h, periDir).normalize();
-
-  // True anomaly of r2: ν₂ = atan2(r2·tangDir, r2·periDir)
-  // atan2 result ∈ (−π, π] — gives the shorter arc automatically
-  const nu2 = Math.atan2(r2.dot(tangDir), r2.dot(periDir));
-
-  // Solve for orbit that passes exactly through r1 (ν=0) and r2 (ν=nu2):
-  //   r1m = p/(1+e)          →  p = r1m*(1+e)
-  //   r2m = p/(1+e*cos(nu2)) →  r1m*(1+e) = r2m*(1+e*cos(nu2))
-  //   e = (r2m − r1m) / (r1m − r2m*cos(nu2))
-  const denom = r1m - r2m * Math.cos(nu2);
-  let e = Math.abs(denom) > 1e-9 ? (r2m - r1m) / denom : 0;
-  let p: number;
-
-  if (e < 0 || e >= 1) {
-    // Outside elliptic range — fall back to Hohmann approximation
-    const rp = Math.min(r1m, r2m);
-    const ra = Math.max(r1m, r2m);
-    e = (ra - rp) / (ra + rp);
-    p = (rp + ra) / 2 * (1 - e * e);
-  } else {
-    p = r1m * (1 + e);
+  // Validate inputs
+  if (r1m < 1e-6 || r2m < 1e-6 || r1m > 100 || r2m > 100) {
+    // Invalid - return straight line fallback
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= nPoints; i++) {
+      pts.push(new THREE.Vector3().lerpVectors(r1, r2, i / nPoints));
+    }
+    return pts;
   }
 
+  // Simple elliptical transfer using interpolation with height variation
   const pts: THREE.Vector3[] = [];
-  for (let idx = 0; idx <= nPoints; idx++) {
-    const nu = (nu2 * idx) / nPoints;
-    const r  = p / (1 + e * Math.cos(nu));
-    pts.push(
-      periDir.clone()
-        .multiplyScalar(r * Math.cos(nu))
-        .addScaledVector(tangDir, r * Math.sin(nu))
-    );
+  
+  for (let i = 0; i <= nPoints; i++) {
+    const t = i / nPoints;
+    
+    // Use smoothstep for more natural curve
+    const smoothT = t * t * (3 - 2 * t);
+    
+    // Base interpolation
+    const basePos = new THREE.Vector3().lerpVectors(r1, r2, smoothT);
+    
+    // Add arc height - maximum at midpoint
+    const arcHeight = Math.sin(t * Math.PI) * 0.5;
+    const midpointDist = (r1m + r2m) / 2;
+    const arcScale = midpointDist * 0.15;
+    
+    // Calculate perpendicular direction for arc
+    const toR2 = r2.clone().sub(r1).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const perp = new THREE.Vector3().crossVectors(toR2, up).normalize();
+    if (perp.length() < 0.1) {
+      perp.set(1, 0, 0);
+    }
+    
+    basePos.addScaledVector(perp, arcHeight * arcScale);
+    pts.push(basePos);
   }
+  
   return pts;
 }
 
@@ -214,6 +287,8 @@ export function deriveSceneData(toolCalls: ToolCall[]): SceneData {
         tof_days: Number(r.tof_days),
         departure_body: String(r.departure_body),
         arrival_body: String(r.arrival_body),
+        departure_date: r.departure_date ? String(r.departure_date) : undefined,
+        arrival_date: r.arrival_date ? String(r.arrival_date) : undefined,
       };
     }
     case 'launch_windows': {
@@ -228,6 +303,8 @@ export function deriveSceneData(toolCalls: ToolCall[]): SceneData {
         tof_days: Number(bw.tof_days),
         departure_body: String(r.departure_body),
         arrival_body: String(r.arrival_body),
+        departure_date: String(bw.departure_date),
+        arrival_date: String(bw.arrival_date),
         windows: windows?.map(w => ({
           r1_au: (w.r1_au || bw.r1_au) as [number, number, number],
           r2_au: (w.r2_au || bw.r2_au) as [number, number, number],
