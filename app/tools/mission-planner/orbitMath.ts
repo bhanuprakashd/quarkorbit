@@ -45,6 +45,44 @@ export const PLANET_COLORS: Record<string, string> = {
   uranus: '#7de8e8', neptune: '#4b70dd',
 };
 
+export interface MoonEntry {
+  name: string;
+  parent: string;        // matches PLANET_ELEMS key
+  periodDays: number;    // real orbital period; negative = retrograde
+  displayRadius: number; // scaled orbit radius in scene AU units (artificially scaled for visibility)
+  color: string;
+}
+
+export const MOON_DATA: MoonEntry[] = [
+  // Earth
+  { name: 'Moon',      parent: 'earth',   periodDays:  27.320, displayRadius: 0.25, color: '#aaaaaa' },
+  // Mars
+  { name: 'Phobos',    parent: 'mars',    periodDays:   0.319, displayRadius: 0.10, color: '#a09080' },
+  { name: 'Deimos',    parent: 'mars',    periodDays:   1.263, displayRadius: 0.16, color: '#908070' },
+  // Jupiter — Galilean moons
+  { name: 'Io',        parent: 'jupiter', periodDays:   1.769, displayRadius: 0.55, color: '#e8c870' },
+  { name: 'Europa',    parent: 'jupiter', periodDays:   3.551, displayRadius: 0.68, color: '#c8b8a0' },
+  { name: 'Ganymede',  parent: 'jupiter', periodDays:   7.155, displayRadius: 0.84, color: '#a09888' },
+  { name: 'Callisto',  parent: 'jupiter', periodDays:  16.690, displayRadius: 1.02, color: '#887868' },
+  // Saturn
+  { name: 'Enceladus', parent: 'saturn',  periodDays:   1.370, displayRadius: 0.55, color: '#e8e8e8' },
+  { name: 'Titan',     parent: 'saturn',  periodDays:  15.945, displayRadius: 0.85, color: '#d4a860' },
+  // Uranus
+  { name: 'Titania',   parent: 'uranus',  periodDays:   8.706, displayRadius: 0.45, color: '#90c8c8' },
+  { name: 'Oberon',    parent: 'uranus',  periodDays:  13.463, displayRadius: 0.55, color: '#7ab0b0' },
+  // Neptune
+  { name: 'Triton',    parent: 'neptune', periodDays:  -5.877, displayRadius: 0.35, color: '#a0b8d0' },
+];
+
+export function moonOrbitRing(center: THREE.Vector3, radius: number, nPoints = 64): THREE.Vector3[] {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= nPoints; i++) {
+    const a = (i / nPoints) * Math.PI * 2;
+    pts.push(new THREE.Vector3(center.x + radius * Math.cos(a), center.y, center.z + radius * Math.sin(a)));
+  }
+  return pts;
+}
+
 // ── Earth orbit geometry ─────────────────────────────────────────────
 // Scale: 1 unit = Earth radius (6371 km). All rings in the equatorial XZ plane.
 
