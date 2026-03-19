@@ -59,6 +59,7 @@ interface SatPointsProps {
 
 function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick }: SatPointsProps) {
   const pointsRef = useRef<THREE.Points>(null!);
+  const colorAttrRef = useRef<THREE.BufferAttribute>(null!);
   const workerRef = useRef<Worker | null>(null);
   const positionsRef = useRef<Float32Array>(new Float32Array(0));
   const lastTickRef = useRef<number>(Date.now());
@@ -70,13 +71,12 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
       const cat = tles[i].category;
       const hex = CATEGORY_COLORS[cat] ?? '#6b7280';
       const c = new THREE.Color(hex);
-      const dim = filterCategory !== 'all' && cat !== filterCategory;
-      colors[i * 3]     = dim ? c.r * 0.2 : c.r;
-      colors[i * 3 + 1] = dim ? c.g * 0.2 : c.g;
-      colors[i * 3 + 2] = dim ? c.b * 0.2 : c.b;
+      colors[i * 3]     = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
     }
     return { colorsArray: colors, count: n };
-  }, [tles, filterCategory]);
+  }, [tles]);
 
   useEffect(() => {
     if (tles.length === 0) return;
@@ -98,6 +98,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
           if (pointsRef.current) {
             const attr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
             attr.array = e.data.positions;
+            (attr as unknown as { count: number }).count = e.data.positions.length / 3;
             attr.needsUpdate = true;
           }
         }
@@ -126,6 +127,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
           if (pointsRef.current) {
             const attr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
             attr.array = pos;
+            (attr as unknown as { count: number }).count = pos.length / 3;
             attr.needsUpdate = true;
           }
           lastTickRef.current = Date.now();
@@ -145,6 +147,22 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   useFrame(() => {
     onTick(Math.round((Date.now() - lastTickRef.current) / 1000));
   });
+
+  useEffect(() => {
+    if (!colorAttrRef.current) return;
+    const n = tles.length;
+    const colors = colorAttrRef.current.array as Float32Array;
+    for (let i = 0; i < n; i++) {
+      const cat = tles[i].category;
+      const hex = CATEGORY_COLORS[cat] ?? '#6b7280';
+      const c = new THREE.Color(hex);
+      const dim = filterCategory !== 'all' && cat !== filterCategory;
+      colors[i * 3]     = dim ? c.r * 0.2 : c.r;
+      colors[i * 3 + 1] = dim ? c.g * 0.2 : c.g;
+      colors[i * 3 + 2] = dim ? c.b * 0.2 : c.b;
+    }
+    colorAttrRef.current.needsUpdate = true;
+  }, [filterCategory, tles]);
 
   const { raycaster: _raycaster } = useThree();
 
@@ -172,7 +190,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
     <points ref={pointsRef} onClick={handleClick}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positionsRef.current, 3] as [Float32Array, number]} />
-        <bufferAttribute attach="attributes-color" args={[colorsArray, 3] as [Float32Array, number]} />
+        <bufferAttribute ref={colorAttrRef} attach="attributes-color" args={[colorsArray, 3] as [Float32Array, number]} />
       </bufferGeometry>
       <pointsMaterial size={0.008} vertexColors sizeAttenuation transparent opacity={0.9} />
     </points>
