@@ -27,6 +27,7 @@ from sources.openalex import (
     OPENALEX_TRENDING_SELECT,
 )
 from tools.mission_planner import chat as mission_chat
+from tools import satellite_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -455,3 +456,12 @@ async def mission_planner_chat(request: MissionChatRequest):
         raise HTTPException(
             status_code=503, detail="AI service temporarily unavailable"
         )
+
+
+@app.get("/api/satellites/tle")
+async def get_satellite_tles():
+    """Return TLE data for all tracked satellites. Cached for 1 hour."""
+    result = await satellite_tracker.fetch_tles()
+    if "error" in result and not result.get("satellites"):
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
