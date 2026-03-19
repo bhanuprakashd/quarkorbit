@@ -72,7 +72,7 @@ export default function SpaceNavigatorPage() {
       });
       const data = await res.json();
 
-      setMessages((prev) => [...prev, { role: 'assistant', content: data.response }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: data.response || data.error || 'Route computed.' }]);
 
       const routeCall = data.tool_calls?.find(
         (tc: { tool: string }) => tc.tool === 'compute_routes' || tc.tool === 'compute_route',
