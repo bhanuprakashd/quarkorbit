@@ -26,13 +26,43 @@ export default function SatelliteTrackerPage() {
   const [secondsAgo, setSecondsAgo] = useState(0);
 
   useEffect(() => {
-    fetch('/api/satellites')
-      .then(r => r.json())
-      .then(data => {
-        if (data.error) { setError(data.error); return; }
-        setTles(data.satellites || []);
-      })
-      .catch(e => setError(String(e)))
+    const CATEGORIES_TO_FETCH = ['stations', 'starlink', 'weather', 'gps-ops', 'active'] as const;
+    const PRIORITY: Record<string, number> = Object.fromEntries(CATEGORIES_TO_FETCH.map((c, i) => [c, i]));
+
+    function parseTle(text: string, category: string): TLESatellite[] {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const out: TLESatellite[] = [];
+      for (let i = 0; i + 2 < lines.length; ) {
+        const name = lines[i], l1 = lines[i + 1], l2 = lines[i + 2];
+        if (!l1.startsWith('1 ') || !l2.startsWith('2 ')) { i++; continue; }
+        const id = parseInt(l1.slice(2, 7), 10);
+        if (!isNaN(id)) out.push({ id, name, category, line1: l1, line2: l2 });
+        i += 3;
+      }
+      return out;
+    }
+
+    Promise.allSettled(
+      CATEGORIES_TO_FETCH.map(cat =>
+        fetch(`https://celestrak.org/pub/TLE/${cat}.txt`)
+          .then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.text(); })
+          .then(text => parseTle(text, cat))
+      )
+    ).then(results => {
+      const best: Record<number, TLESatellite> = {};
+      for (const r of results) {
+        if (r.status !== 'fulfilled') continue;
+        for (const sat of r.value) {
+          const existing = best[sat.id];
+          if (!existing || (PRIORITY[sat.category] ?? 999) < (PRIORITY[existing.category] ?? 999)) {
+            best[sat.id] = sat;
+          }
+        }
+      }
+      const sats = Object.values(best);
+      if (!sats.length) { setError('Failed to load satellite data'); return; }
+      setTles(sats);
+    }).catch(e => setError(String(e)))
       .finally(() => setLoading(false));
   }, []);
 
