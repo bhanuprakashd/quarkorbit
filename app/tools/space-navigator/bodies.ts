@@ -18,16 +18,16 @@ export const PLANET_COLORS: Record<string, string> = {
   neptune: '#5b5ddf',
 };
 
-// Display radii in scene units (not real scale — planets would be invisible)
+// Display radii in scene units (exaggerated for visibility — not real scale)
 export const PLANET_DISPLAY_RADIUS: Record<string, number> = {
-  mercury: 0.02,
-  venus: 0.035,
-  earth: 0.04,
-  mars: 0.03,
-  jupiter: 0.08,
-  saturn: 0.07,
-  uranus: 0.05,
-  neptune: 0.05,
+  mercury: 0.04,
+  venus: 0.06,
+  earth: 0.07,
+  mars: 0.055,
+  jupiter: 0.15,
+  saturn: 0.13,
+  uranus: 0.09,
+  neptune: 0.09,
 };
 
 // Star colors by spectral type

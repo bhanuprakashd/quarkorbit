@@ -7,31 +7,68 @@ import * as THREE from 'three';
 import { BodyInfo, Waypoint } from '../types';
 import { PLANET_COLORS, PLANET_DISPLAY_RADIUS, getStarColor } from '../bodies';
 
+// ── Orbital ring for a planet ───────────────────────────────────────
+function OrbitRing({ radius, color }: { radius: number; color: string }) {
+  const points = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    const segments = 128;
+    for (let i = 0; i <= segments; i++) {
+      const angle = (i / segments) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
+    }
+    return pts;
+  }, [radius]);
+
+  return <Line points={points} color={color} lineWidth={0.5} transparent opacity={0.25} />;
+}
+
 function Planet({ body }: { body: BodyInfo }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const color = PLANET_COLORS[body.name] || '#888888';
   const radius = PLANET_DISPLAY_RADIUS[body.name] || 0.02;
+  // Orbital distance from Sun for the ring
+  const orbitRadius = Math.sqrt(body.x ** 2 + body.y ** 2 + body.z ** 2);
 
   useFrame((_, delta) => {
-    if (meshRef.current) meshRef.current.rotation.y += delta * 0.1;
+    if (meshRef.current) meshRef.current.rotation.y += delta * 0.3;
   });
 
   return (
-    <group position={[body.x, body.z, body.y]}>
-      <mesh ref={meshRef}>
-        <sphereGeometry args={[radius, 32, 32]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      <Html distanceFactor={5} style={{ pointerEvents: 'none' }}>
-        <div style={{
-          color: 'white', fontSize: '10px', textTransform: 'capitalize',
-          background: 'rgba(0,0,0,0.6)', padding: '2px 6px', borderRadius: '4px',
-          whiteSpace: 'nowrap',
-        }}>
-          {body.name}
-        </div>
-      </Html>
-    </group>
+    <>
+      {/* Orbital ring around the Sun */}
+      <OrbitRing radius={orbitRadius} color={color} />
+
+      {/* Planet sphere + glow + label */}
+      <group position={[body.x, body.z, body.y]}>
+        {/* Atmosphere glow */}
+        <mesh>
+          <sphereGeometry args={[radius * 1.4, 32, 32]} />
+          <meshBasicMaterial color={color} transparent opacity={0.1} />
+        </mesh>
+        {/* Planet surface */}
+        <mesh ref={meshRef}>
+          <sphereGeometry args={[radius, 32, 32]} />
+          <meshStandardMaterial
+            color={color}
+            emissive={color}
+            emissiveIntensity={0.15}
+            roughness={0.7}
+            metalness={0.1}
+          />
+        </mesh>
+        {/* Label */}
+        <Html distanceFactor={5} style={{ pointerEvents: 'none' }}>
+          <div style={{
+            color: 'white', fontSize: '11px', textTransform: 'capitalize',
+            background: 'rgba(0,0,0,0.7)', padding: '3px 8px', borderRadius: '4px',
+            whiteSpace: 'nowrap', border: `1px solid ${color}44`,
+            fontWeight: 500,
+          }}>
+            {body.name}
+          </div>
+        </Html>
+      </group>
+    </>
   );
 }
 
@@ -261,12 +298,21 @@ function SceneContent(props: UniverseSceneProps) {
       <Stars radius={300} depth={100} count={50000} factor={4} fade speed={0.5} />
       <OrbitControls enablePan enableZoom enableRotate />
 
-      {/* Sun */}
+      {/* Sun core */}
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.06, 32, 32]} />
-        <meshBasicMaterial color="#fff5e6" />
+        <sphereGeometry args={[0.07, 32, 32]} />
+        <meshBasicMaterial color="#fffaf0" />
       </mesh>
-      <pointLight position={[0, 0, 0]} color="#fff5e6" intensity={1} distance={20} />
+      {/* Sun glow */}
+      <mesh position={[0, 0, 0]}>
+        <sphereGeometry args={[0.12, 32, 32]} />
+        <meshBasicMaterial color="#ffcc00" transparent opacity={0.15} />
+      </mesh>
+      <mesh position={[0, 0, 0]}>
+        <sphereGeometry args={[0.2, 32, 32]} />
+        <meshBasicMaterial color="#ff8800" transparent opacity={0.05} />
+      </mesh>
+      <pointLight position={[0, 0, 0]} color="#fff5e6" intensity={2} distance={40} />
 
       {/* Planets */}
       {planets.map((p) => <Planet key={p.name} body={p} />)}
