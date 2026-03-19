@@ -102,6 +102,12 @@ _AI_TERMS = [
 
 _AI_ARXIV_CATS = {"cs.ai", "cs.lg", "stat.ml", "cs.cv", "cs.cl", "cs.ne"}
 
+# --- NASA endpoint caches ---
+_apod_cache: dict = {"data": None, "expires": 0.0}
+_mars_rover_cache: dict = {"data": None, "expires": 0.0}
+_epic_cache: dict = {"data": None, "expires": 0.0}
+_eonet_cache: dict = {"data": None, "expires": 0.0}
+
 
 def _ai_relevance_score(paper: dict) -> float:
     """Return AI relevance score [0, 1]. Uses max across tiers (not sum)."""
@@ -638,6 +644,284 @@ async def get_nasa_dashboard():
         "exoplanets": exo,
         "marsWeather": mars,
     }
+
+
+class NASAChatRequest(BaseModel):
+    message: str
+    history: list[dict] = []
+
+
+@app.post("/api/nasa-dashboard/chat")
+async def nasa_dashboard_chat(request: NASAChatRequest):
+    """AI chat for NASA dashboard — uses live debris data as context."""
+    api_key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not api_key:
+        return {"response": "AI service not configured.", "type": "general"}
+
+    # Fetch live debris for context
+    debris_context = ""
+    try:
+        debris_data = fetch_debris()
+        debris = debris_data.get("debris", [])
+        summary = debris_data.get("summary", {})
+        top5 = "\n".join(
+            f"• {d['name']}: diameter {round(d['diameter_m'])}m, "
+            f"velocity {d['velocity_km_s']:.1f} km/s, "
+            f"miss distance {round(d['miss_distance_km']):,} km, "
+            f"risk score {d['risk_score']}, close approach {d['close_approach_date']}"
+            for d in debris[:5]
+        )
+        debris_context = (
+            f"\n\nLive Near-Earth Object data (NASA NeoWs, next 7 days):\n"
+            f"Total: {summary.get('total_objects', 0)}, "
+            f"High risk: {summary.get('high_risk', 0)}, "
+            f"Medium: {summary.get('medium_risk', 0)}, "
+            f"Low: {summary.get('low_risk', 0)}\n"
+            f"Next close approach: {summary.get('next_close_approach', 'N/A')}\n"
+            f"Top objects:\n{top5}"
+        )
+    except Exception as exc:
+        logger.warning("Debris context fetch failed: %s", exc)
+
+    system_prompt = (
+        "You are a NASA AI Assistant in the QuarkOrbit space analytics dashboard. "
+        "You have access to real-time space data and help users understand near-Earth objects, "
+        "satellites, space weather, exoplanets, and Mars.\n\n"
+        "Be concise, accurate, and engaging. Format key numbers in bold."
+        + debris_context
+        + "\n\nFor topics without live data, use your training knowledge."
+    )
+
+    messages = [{"role": "system", "content": system_prompt}]
+    for m in request.history[-6:]:
+        if m.get("role") in ("user", "assistant") and m.get("content"):
+            messages.append({"role": m["role"], "content": m["content"]})
+    messages.append({"role": "user", "content": request.message})
+
+    lower = request.message.lower()
+    if any(w in lower for w in ["asteroid", "neo", "impact", "hazard"]):
+        msg_type = "asteroid"
+    elif any(w in lower for w in ["satellite", "iss", "space station", "orbit"]):
+        msg_type = "satellite"
+    elif any(w in lower for w in ["solar", "flare", "cme", "radiation", "storm"]):
+        msg_type = "space-weather"
+    elif any(w in lower for w in ["exoplanet", "habitable", "kepler", "trappist"]):
+        msg_type = "exoplanet"
+    elif any(w in lower for w in ["mars", "martian", "insight", "rover"]):
+        msg_type = "mars-weather"
+    else:
+        msg_type = "general"
+
+    try:
+        resp = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://quarkorbit.in",
+            },
+            json={
+                "model": os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025"),
+                "messages": messages,
+                "max_tokens": 400,
+            },
+            timeout=20,
+        )
+        resp.raise_for_status()
+        response = resp.json()["choices"][0]["message"]["content"]
+        return {"response": response, "type": msg_type}
+    except Exception as exc:
+        logger.error("NASA dashboard chat error: %s", exc)
+        return {"response": "Sorry, I couldn't answer that. Please try again.", "type": msg_type}
+
+
+@app.get("/api/nasa/apod")
+async def nasa_apod():
+    """Astronomy Picture of the Day. Cached for 6 hours."""
+    now = time.time()
+    if _apod_cache["data"] and now < _apod_cache["expires"]:
+        return _apod_cache["data"]
+    nasa_key = os.environ.get("NASA_API_KEY", "DEMO_KEY")
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(
+                f"https://api.nasa.gov/planetary/apod?api_key={nasa_key}"
+            )
+            r.raise_for_status()
+            d = r.json()
+            result = {
+                "title": d.get("title"),
+                "explanation": d.get("explanation"),
+                "url": d.get("url"),
+                "hdurl": d.get("hdurl"),
+                "media_type": d.get("media_type"),
+                "date": d.get("date"),
+                "copyright": d.get("copyright"),
+            }
+            _apod_cache["data"] = result
+            _apod_cache["expires"] = now + 6 * 3600
+            return result
+    except Exception as exc:
+        logger.error("APOD fetch failed: %s", exc)
+        if _apod_cache["data"]:
+            return _apod_cache["data"]
+        raise HTTPException(status_code=503, detail="NASA APOD unavailable")
+
+
+@app.get("/api/nasa/mars-rover")
+async def nasa_mars_rover():
+    """Latest Curiosity rover photos. Cached for 6 hours."""
+    now = time.time()
+    if _mars_rover_cache["data"] and now < _mars_rover_cache["expires"]:
+        return _mars_rover_cache["data"]
+    nasa_key = os.environ.get("NASA_API_KEY", "DEMO_KEY")
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(
+                f"https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/latest_photos?api_key={nasa_key}"
+            )
+            r.raise_for_status()
+            photos_raw = r.json().get("latest_photos", [])[:20]
+            photos = [
+                {
+                    "id": p.get("id"),
+                    "img_src": p.get("img_src"),
+                    "earth_date": p.get("earth_date"),
+                    "camera_name": p.get("camera", {}).get("name"),
+                    "camera_full_name": p.get("camera", {}).get("full_name"),
+                }
+                for p in photos_raw
+            ]
+            result = {"photos": photos, "total": len(photos), "rover": "Curiosity"}
+            _mars_rover_cache["data"] = result
+            _mars_rover_cache["expires"] = now + 6 * 3600
+            return result
+    except Exception as exc:
+        logger.error("Mars rover fetch failed: %s", exc)
+        if _mars_rover_cache["data"]:
+            return _mars_rover_cache["data"]
+        raise HTTPException(status_code=503, detail="NASA Mars Rover API unavailable")
+
+
+@app.get("/api/nasa/epic")
+async def nasa_epic():
+    """EPIC Earth Polychromatic Imaging Camera — latest natural color images. Cached for 6 hours."""
+    now = time.time()
+    if _epic_cache["data"] and now < _epic_cache["expires"]:
+        return _epic_cache["data"]
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get("https://epic.gsfc.nasa.gov/api/natural")
+            r.raise_for_status()
+            items = r.json()[:10]
+            images = []
+            for item in items:
+                image_name = item.get("image", "")
+                date_str = item.get("date", "")
+                # Parse date to construct archive URL: "2024-03-18 00:12:34" -> 2024/03/18
+                dt_part = date_str.split(" ")[0] if date_str else ""
+                parts = dt_part.split("-")
+                if len(parts) == 3:
+                    year, month, day = parts
+                    image_url = (
+                        f"https://epic.gsfc.nasa.gov/archive/natural/"
+                        f"{year}/{month}/{day}/png/{image_name}.png"
+                    )
+                else:
+                    image_url = ""
+                coords = item.get("centroid_coordinates", {})
+                images.append({
+                    "image_name": image_name,
+                    "date": date_str,
+                    "caption": item.get("caption", ""),
+                    "image_url": image_url,
+                    "lat": coords.get("lat"),
+                    "lon": coords.get("lon"),
+                })
+            result = {"images": images}
+            _epic_cache["data"] = result
+            _epic_cache["expires"] = now + 6 * 3600
+            return result
+    except Exception as exc:
+        logger.error("EPIC fetch failed: %s", exc)
+        if _epic_cache["data"]:
+            return _epic_cache["data"]
+        raise HTTPException(status_code=503, detail="NASA EPIC API unavailable")
+
+
+@app.get("/api/nasa/eonet")
+async def nasa_eonet():
+    """Earth Observatory Natural Event Tracker — open events. Cached for 1 hour."""
+    now = time.time()
+    if _eonet_cache["data"] and now < _eonet_cache["expires"]:
+        return _eonet_cache["data"]
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(
+                "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=30"
+            )
+            r.raise_for_status()
+            raw_events = r.json().get("events", [])
+            events = []
+            for ev in raw_events:
+                categories = ev.get("categories", [])
+                category = categories[0].get("title", "") if categories else ""
+                geometries = ev.get("geometry", ev.get("geometries", []))
+                coords = None
+                ev_date = None
+                if geometries:
+                    last_geo = geometries[-1]
+                    coords = last_geo.get("coordinates")
+                    ev_date = last_geo.get("date")
+                events.append({
+                    "id": ev.get("id"),
+                    "title": ev.get("title"),
+                    "category": category,
+                    "coordinates": coords or [],
+                    "date": ev_date,
+                })
+            result = {"events": events, "total": len(events)}
+            _eonet_cache["data"] = result
+            _eonet_cache["expires"] = now + 3600
+            return result
+    except Exception as exc:
+        logger.error("EONET fetch failed: %s", exc)
+        if _eonet_cache["data"]:
+            return _eonet_cache["data"]
+        raise HTTPException(status_code=503, detail="NASA EONET API unavailable")
+
+
+@app.get("/api/nasa/image-library")
+async def nasa_image_library(
+    q: str = Query("space", description="Search query"),
+):
+    """Search NASA Image and Video Library."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.get(
+                "https://images-api.nasa.gov/search",
+                params={"q": q, "media_type": "image", "page_size": 20},
+            )
+            r.raise_for_status()
+            collection = r.json().get("collection", {})
+            raw_items = collection.get("items", [])
+            total = collection.get("metadata", {}).get("total_hits", len(raw_items))
+            items = []
+            for item in raw_items:
+                data = (item.get("data") or [{}])[0]
+                links = item.get("links") or [{}]
+                thumbnail = links[0].get("href", "") if links else ""
+                items.append({
+                    "nasa_id": data.get("nasa_id"),
+                    "title": data.get("title"),
+                    "description": data.get("description"),
+                    "date_created": data.get("date_created"),
+                    "thumbnail": thumbnail,
+                })
+            return {"items": items, "total": total}
+    except Exception as exc:
+        logger.error("NASA Image Library fetch failed: %s", exc)
+        raise HTTPException(status_code=503, detail="NASA Image Library unavailable")
 
 
 @app.post("/api/satellites/ai-info")
