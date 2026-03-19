@@ -3,6 +3,7 @@ AI Space Navigator -- route computation + ADK agent.
 Builds on mission_planner.py orbital mechanics.
 """
 
+import asyncio
 import json
 import math
 import os
@@ -494,3 +495,131 @@ def get_universe_bodies(date: str) -> dict:
     _bodies_cache = result
     _bodies_cache_date = date
     return result
+
+
+# ── ADK Navigator Agent ─────────────────────────────────────────────
+
+from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types as genai_types
+
+NAVIGATOR_SYSTEM_PROMPT = """You are NavigatorAI, the AI copilot of the QuarkOrbit Space Navigator.
+You help users plan space routes from anywhere to anywhere in the universe and explain the physics behind optimal trajectories.
+
+## Your Capabilities
+- Compute direct and gravity-assist routes between planets, moons, stars, and galaxies
+- Generate porkchop plots to find optimal launch windows
+- Estimate interstellar travel times with different propulsion technologies
+- Explain orbital mechanics, gravity assists, delta-V budgets, and trajectory physics
+
+## Response Structure
+
+When planning a route, ALWAYS use tools to compute actual values. Then respond with:
+
+### Route Options
+Present 1-3 computed routes as a markdown table:
+| Option | Route | Delta-V (km/s) | Travel Time | Propulsion |
+Include your recommendation and WHY (fuel efficiency, time, gravity assists).
+
+### Narration Script
+After computing routes, generate a narration script as a JSON array:
+```json
+[
+  {"t": 0.0, "text": "Departing [body]..."},
+  {"t": 0.1, "text": "Passing [landmark]..."},
+  {"t": 0.95, "text": "Arriving at [destination]..."}
+]
+```
+Generate 8-12 narration blocks covering: departure burn, notable landmarks, mid-course corrections, gravity assists (if any), approach phase, and arrival burn.
+
+### Physics
+Explain the key physics concept in 2-3 sentences.
+
+## Scale Awareness
+- Planet-to-planet: use real orbital mechanics (Lambert solver, Hohmann transfers)
+- Star-to-star: use theoretical propulsion estimates, clearly label as theoretical
+- Galaxy-to-galaxy: use sci-fi estimates, clearly state no known physics allows this
+
+Always be enthusiastic about space exploration!"""
+
+_NAV_APP_NAME = "navigator"
+_nav_session_service = InMemorySessionService()
+_nav_runner: Runner | None = None
+
+
+def _get_nav_runner() -> Runner:
+    global _nav_runner
+    if _nav_runner is None:
+        agent = Agent(
+            name="navigator",
+            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025")),
+            instruction=NAVIGATOR_SYSTEM_PROMPT,
+            tools=[
+                compute_route,
+                compute_routes,
+                gravity_assist_route,
+                porkchop_grid,
+                interstellar_estimate,
+                get_universe_bodies,
+            ],
+        )
+        _nav_runner = Runner(agent=agent, app_name=_NAV_APP_NAME, session_service=_nav_session_service)
+    return _nav_runner
+
+
+async def chat(messages: list[dict], session_id: str, route_context: dict | None = None) -> dict:
+    """Run one turn of the navigator agent. Returns {response, tool_calls}."""
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENROUTER_API_KEY environment variable not set")
+
+    runner = _get_nav_runner()
+
+    existing = await _nav_session_service.get_session(
+        app_name=_NAV_APP_NAME, user_id="default", session_id=session_id
+    )
+    if existing is None:
+        await _nav_session_service.create_session(
+            app_name=_NAV_APP_NAME, user_id="default", session_id=session_id
+        )
+
+    last_user_msg = next(
+        (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
+    )
+    if not last_user_msg:
+        raise RuntimeError("No user message found")
+
+    if route_context:
+        last_user_msg = f"[Active route context: {json.dumps(route_context)}]\n\n{last_user_msg}"
+
+    reply = ""
+    tool_calls_made: list[dict] = []
+
+    async for event in runner.run_async(
+        user_id="default",
+        session_id=session_id,
+        new_message=genai_types.Content(
+            role="user",
+            parts=[genai_types.Part.from_text(text=last_user_msg)],
+        ),
+    ):
+        if event.content and event.content.parts:
+            for part in event.content.parts:
+                if hasattr(part, "function_call") and part.function_call:
+                    tool_calls_made.append({
+                        "tool": part.function_call.name,
+                        "input": dict(part.function_call.args or {}),
+                        "result": {},
+                    })
+                if hasattr(part, "function_response") and part.function_response:
+                    if tool_calls_made:
+                        tool_calls_made[-1]["result"] = dict(
+                            part.function_response.response or {}
+                        )
+        if event.is_final_response():
+            if event.content and event.content.parts:
+                reply = event.content.parts[0].text or ""
+
+    return {"response": reply, "tool_calls": tool_calls_made}
