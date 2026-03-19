@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useMemo, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useRef, useMemo, useState, useEffect } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Line, Html, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import {
@@ -184,6 +184,17 @@ function SolarPositionsScene({ planets }: {
   );
 }
 
+// ── Camera auto-position ─────────────────────────────────────────────
+
+function CameraController({ dist }: { dist: number }) {
+  const { camera } = useThree();
+  useEffect(() => {
+    camera.position.set(0, dist * 0.7, dist * 1.1);
+    camera.lookAt(0, 0, 0);
+  }, [dist]);
+  return null;
+}
+
 // ── Idle scene ───────────────────────────────────────────────────────
 
 function IdleScene() {
@@ -214,6 +225,19 @@ export default function OrbitViewer({ sceneData }: { sceneData: SceneData }) {
     sceneData.mode === 'solar' || sceneData.mode === 'solar-positions' ? [0, 6, 10] :
     [0, 0, 4];
 
+  // Max orbit radius for solar scenes — used to auto-reposition camera
+  const maxOrbitDist: number | null = (() => {
+    if (sceneData.mode === 'solar') {
+      const d1 = Math.sqrt(sceneData.r1_au[0] ** 2 + sceneData.r1_au[1] ** 2 + sceneData.r1_au[2] ** 2);
+      const d2 = Math.sqrt(sceneData.r2_au[0] ** 2 + sceneData.r2_au[1] ** 2 + sceneData.r2_au[2] ** 2);
+      return Math.max(d1, d2);
+    }
+    if (sceneData.mode === 'solar-positions' && sceneData.planets.length > 0) {
+      return Math.max(...sceneData.planets.map(p => Math.sqrt(p.x_au ** 2 + p.y_au ** 2 + p.z_au ** 2)));
+    }
+    return null;
+  })();
+
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#0a0a1a' }}>
       {/* Mode badge */}
@@ -232,8 +256,9 @@ export default function OrbitViewer({ sceneData }: { sceneData: SceneData }) {
       <div style={{ flex: 1, position: 'relative' }}>
         <Canvas camera={{ position: cameraPos, fov: 50 }} style={{ background: '#050510' }}>
           <ambientLight intensity={0.2} />
-          <Stars radius={80} depth={50} count={1000} factor={3} />
+          <Stars radius={200} depth={80} count={2000} factor={4} />
           <OrbitControls enablePan={true} enableZoom={true} enableRotate={true} />
+          {maxOrbitDist !== null && <CameraController dist={maxOrbitDist} />}
 
           {sceneData.mode === 'idle' && <IdleScene />}
           {sceneData.mode === 'earth' && (

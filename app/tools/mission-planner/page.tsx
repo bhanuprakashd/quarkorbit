@@ -81,14 +81,35 @@ function ToolCallCard({ call }: { call: ToolCall }) {
           </span>
         );
       case 'launch_windows': {
-        const best = r.best_window as Record<string, unknown> | undefined;
-        const windows = r.windows as unknown[] | undefined;
+        const windows = r.windows as Array<Record<string, unknown>> | undefined;
         return (
-          <span>
-            {String(r.departure_body)} → {String(r.arrival_body)} &nbsp;|&nbsp;
-            Best: {best ? `${String(best.departure_date)} → ${String(best.arrival_date)} | ΔV: ${String(best.total_dv_km_s)} km/s` : 'N/A'} &nbsp;|&nbsp;
-            [{windows ? windows.length : 0} windows found]
-          </span>
+          <div>
+            <span style={{ display: 'block', marginBottom: '6px' }}>
+              {String(r.departure_body)} → {String(r.arrival_body)} &nbsp;|&nbsp; {windows?.length ?? 0} windows
+            </span>
+            {windows && windows.length > 0 && (
+              <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '11px' }}>
+                <thead>
+                  <tr>
+                    {['#', 'Departure', 'Arrival', 'ToF (d)', 'ΔV (km/s)'].map(h => (
+                      <th key={h} style={{ padding: '3px 8px', borderBottom: '1px solid rgba(0,212,255,0.2)', color: '#00d4ff', textAlign: 'left', fontWeight: 600 }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {windows.map((w, i) => (
+                    <tr key={i} style={{ background: i === 0 ? 'rgba(0,212,255,0.07)' : 'transparent' }}>
+                      <td style={{ padding: '3px 8px' }}>{i + 1}{i === 0 ? ' ★' : ''}</td>
+                      <td style={{ padding: '3px 8px' }}>{String(w.departure_date)}</td>
+                      <td style={{ padding: '3px 8px' }}>{String(w.arrival_date)}</td>
+                      <td style={{ padding: '3px 8px' }}>{String(w.tof_days)}</td>
+                      <td style={{ padding: '3px 8px' }}><strong>{String(w.total_dv_km_s)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         );
       }
       case 'planetary_positions': {
