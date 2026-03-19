@@ -6,7 +6,7 @@
 
 **Architecture:** Four self-contained areas of change — globe rendering overlays, a slide-in detail panel, a new Vercel API route calling Claude Haiku, and a client-side NL search parser. No new backend required.
 
-**Tech Stack:** React Three Fiber, Three.js, satellite.js, Claude Haiku (via Anthropic SDK), Next.js App Router API routes.
+**Tech Stack:** React Three Fiber, Three.js, satellite.js, Claude Haiku (via OpenRouter, plain fetch), Next.js App Router API routes.
 
 ---
 
@@ -27,15 +27,17 @@ When a satellite is selected, three overlays render on the live globe simultaneo
 
 ### Coverage Footprint
 - Circle on Earth's surface centered at current sub-satellite point
-- Radius angle: `arccos(R_earth / (R_earth + altKm))` converted to surface arc
-- Approximated as 64-point ring of vertices at that surface radius
+- Half-angle of coverage cone: `θ = arccos(R_earth / (R_earth + altKm))` in radians. This is the angular radius on the unit sphere. At globe radius=1.0, the footprint ring has radius `sin(θ)` in 3D space.
+- Approximated as 64-point ring of vertices on Earth's surface (radius=1.0) centered on the sub-satellite point's surface projection
 - Rendered as `THREE.Line` (closed loop) + a semi-transparent filled mesh (15% opacity, category color)
 - Recomputed every 10 seconds on the propagation tick
 
 ### Implementation Notes
 - All three computed on main thread at selection time (one-time 200-point calc, <5ms)
-- Separate `OrbitOverlay` component inside `<Canvas>` that receives `selectedSatrec`
+- Separate `OrbitOverlay` component inside `<Canvas>` that receives `selectedRecord: SatelliteRecord | null` (the full record including pre-computed `satrec`). `SatelliteRecord` is already defined in `satelliteUtils.ts` and contains `{ id, name, category, satrec }`. `SatelliteGlobe` maintains a `recordsRef` of all `SatelliteRecord[]`; on select it looks up the record by `noradId` and passes it to `OrbitOverlay`.
 - Null renders nothing; non-null renders all three overlays
+- **Orbit ribbon points** must be rendered at their actual altitude (the full `scale = distKm / R_EARTH_KM` factor from `propagateAll`) — do NOT normalize to radius=1.0. Use the same coordinate transform as `propagateAll` in `satelliteUtils.ts`.
+- **Ground track points** are the same ECI positions projected to Earth's surface: normalize each point to `radius = 1.0` (divide by its own magnitude). This is distinct from the orbit ribbon.
 
 ---
 
@@ -48,7 +50,7 @@ When a satellite is selected, three overlays render on the live globe simultaneo
 
 ### URL State
 - On satellite select: `window.history.replaceState` updates URL to `?norad=25544`
-- On page load: read `?norad` param, find matching TLE, auto-select and open panel
+- On page load with `?norad` param: read the param in a `useEffect` that depends on `[tles]`. Only runs auto-select once `tles.length > 0` (TLEs are fetched async — guard with `if (tles.length === 0) return`). Find the matching TLE by NORAD ID, then call the same select handler. Use a `hasAutoSelected` ref to ensure it only fires once even if `tles` re-renders.
 - On deselect: URL reverts to base path
 
 ### Panel Contents (top to bottom)
@@ -78,11 +80,12 @@ When a satellite is selected, three overlays render on the live globe simultaneo
 ```
 
 **Implementation:**
-- Uses `@anthropic-ai/sdk` with model `claude-haiku-4-5-20251001`
+- Uses OpenRouter via standard `fetch` to `https://openrouter.ai/api/v1/chat/completions` (OpenAI-compatible endpoint — no extra SDK needed)
+- Model: `anthropic/claude-haiku-4-5-20251022` (OpenRouter model string)
+- Auth header: `Authorization: Bearer ${process.env.OPENROUTER_API_KEY}`
 - Prompt: `"In 2-3 sentences, describe what the satellite {name} (NORAD {noradId}) does, who operates it, and one interesting fact. Be specific and concise. Do not start with 'The satellite'."`
-- Streams response using `stream.text_stream` → `ReadableStream` returned to client
-- Client reads stream and appends text progressively to the AI card
-- `ANTHROPIC_API_KEY` env var required (add to Vercel environment variables)
+- Non-streaming for simplicity: fetch full response, return `{ description: string }` JSON
+- `OPENROUTER_API_KEY` env var required (add to Vercel environment variables)
 - Max tokens: 150; temperature: 0.3
 - On any error: return `{ error: true }` with status 200 (client silently hides card)
 
@@ -108,6 +111,8 @@ Returns: { categoryFilter: string | null, nameFilter: string }
 | "gps" / "navigation" / "gnss" / "glonass" / "galileo" | "gps-ops" | "" |
 | anything else | null | original query |
 
+`parseSearchQuery` returns `{ categoryFilter: Category | null, nameFilter: string }` where `Category` is the existing union type `'all' | 'stations' | 'starlink' | 'weather' | 'gps-ops' | 'active'`. The returned `categoryFilter` must be narrowed to this type (the pattern table above only maps to valid `Category` values, so a direct cast is safe).
+
 **Special case:** If query exactly matches "ISS" (case-insensitive), auto-select the ISS satellite and open the detail panel.
 
 **UI changes:**
@@ -124,7 +129,7 @@ Returns: { categoryFilter: string | null, nameFilter: string }
 | `app/tools/satellite-tracker/SatelliteGlobe.tsx` | Modify | Add `OrbitOverlay` component for path/track/footprint |
 | `app/tools/satellite-tracker/satelliteUtils.ts` | Modify | Add `computeOrbitPath()`, `computeGroundTrack()`, `computeFootprintRing()` |
 | `app/tools/satellite-tracker/page.tsx` | Modify | Slide-in panel, URL state, NL search parser, share button |
-| `app/api/satellites/ai-info/route.ts` | Create | Claude Haiku streaming endpoint |
+| `app/api/satellites/ai-info/route.ts` | Create | OpenRouter → Claude Haiku description endpoint (plain fetch, no SDK) |
 
 ---
 
@@ -134,7 +139,7 @@ Returns: { categoryFilter: string | null, nameFilter: string }
 - **Satellite not found by `?norad` param:** Panel does not open, URL cleaned
 - **Orbit propagation returns NaN:** OrbitOverlay renders nothing (satrec error guard)
 - **Panel open on mobile:** Panel takes full width, globe hidden behind (acceptable for MVP)
-- **ANTHROPIC_API_KEY missing:** API route returns `{ error: true }`, client hides AI card
+- **OPENROUTER_API_KEY missing:** API route returns `{ error: true }`, client hides AI card
 
 ---
 
