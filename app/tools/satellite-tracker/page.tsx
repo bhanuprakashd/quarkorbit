@@ -142,7 +142,7 @@ export default function SatelliteTrackerPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
                 {[
                   { label: 'Altitude', value: `${Math.round(selected.geo.altKm)} km` },
-                  { label: 'Speed', value: `${selected.geo.speedKmS} km/s` },
+                  { label: 'Speed', value: `${selected.geo.speedKmS.toFixed(1)} km/s` },
                   { label: 'Latitude', value: `${selected.geo.lat.toFixed(2)}°` },
                   { label: 'Longitude', value: `${selected.geo.lon.toFixed(2)}°` },
                   ...(selectedPeriod ? [{ label: 'Period', value: `${selectedPeriod} min` }] : []),
