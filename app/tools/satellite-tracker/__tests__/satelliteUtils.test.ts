@@ -1,0 +1,55 @@
+// __tests__/satelliteUtils.test.ts
+import * as satellite from 'satellite.js';
+import {
+  computeOrbitPath,
+  computeGroundTrack,
+  computeFootprintRing,
+} from '../satelliteUtils';
+
+const ISS_LINE1 = '1 25544U 98067A   24001.50000000  .00006289  00000-0  11839-3 0  9992';
+const ISS_LINE2 = '2 25544  51.6416 290.4299 0002520 332.4847  77.8874 15.49567716432482';
+const satrec = satellite.twoline2satrec(ISS_LINE1, ISS_LINE2);
+const now = new Date('2024-01-01T12:00:00Z');
+
+describe('computeOrbitPath', () => {
+  it('returns a Float32Array with 3 values per point', () => {
+    const path = computeOrbitPath(satrec, now, 10, 60);
+    expect(path).toBeInstanceOf(Float32Array);
+    expect(path.length % 3).toBe(0);
+    expect(path.length / 3).toBeGreaterThan(0);
+  });
+
+  it('points are at altitude (magnitude > 1.0 in Three.js units)', () => {
+    const path = computeOrbitPath(satrec, now, 10, 60);
+    for (let i = 0; i < path.length / 3; i++) {
+      const mag = Math.sqrt(path[i*3]**2 + path[i*3+1]**2 + path[i*3+2]**2);
+      expect(mag).toBeGreaterThan(1.0);
+    }
+  });
+});
+
+describe('computeGroundTrack', () => {
+  it('all points have magnitude ~1.0 (on Earth surface)', () => {
+    const track = computeGroundTrack(satrec, now, 10, 60);
+    expect(track.length % 3).toBe(0);
+    for (let i = 0; i < track.length / 3; i++) {
+      const mag = Math.sqrt(track[i*3]**2 + track[i*3+1]**2 + track[i*3+2]**2);
+      expect(mag).toBeCloseTo(1.0, 3);
+    }
+  });
+});
+
+describe('computeFootprintRing', () => {
+  it('returns segments*3 floats', () => {
+    const ring = computeFootprintRing({ lat: 51.6, lon: -0.1, altKm: 420 }, 64);
+    expect(ring.length).toBe(64 * 3);
+  });
+
+  it('all ring points lie on unit sphere', () => {
+    const ring = computeFootprintRing({ lat: 0, lon: 0, altKm: 420 }, 64);
+    for (let i = 0; i < ring.length / 3; i++) {
+      const mag = Math.sqrt(ring[i*3]**2 + ring[i*3+1]**2 + ring[i*3+2]**2);
+      expect(mag).toBeCloseTo(1.0, 3);
+    }
+  });
+});
