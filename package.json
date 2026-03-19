@@ -20,6 +20,7 @@
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
+    "satellite.js": "^6.0.2",
     "three": "^0.183.2"
   },
   "devDependencies": {
