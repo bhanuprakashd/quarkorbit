@@ -223,7 +223,25 @@ def compute_routes(src: str, dest: str) -> dict:
         return {"error": "No valid routes found"}
 
     recommended = min(range(len(routes)), key=lambda i: routes[i]["total_dv_km_s"])
-    return {"routes": routes, "recommended": recommended}
+
+    # Return lightweight summaries for LLM (no waypoints — saves ~2K tokens per route)
+    # Full waypoints are available via compute_route() directly
+    summaries = []
+    for r in routes:
+        summaries.append({
+            "route_type": r["route_type"],
+            "total_dv_km_s": r["total_dv_km_s"],
+            "travel_time_days": r["travel_time_days"],
+            "propulsion": r["propulsion"],
+            "departure_body": r["departure_body"],
+            "arrival_body": r["arrival_body"],
+            "departure_date": r["departure_date"],
+            "arrival_date": r["arrival_date"],
+            "via": r.get("via"),
+            "waypoint_count": len(r.get("waypoints", [])),
+        })
+
+    return {"routes": summaries, "recommended": recommended, "_full_routes": routes}
 
 
 def gravity_assist_route(src: str, dest: str, via: list[str], departure_date: str) -> dict:
@@ -560,9 +578,7 @@ def _get_nav_runner() -> Runner:
                 compute_route,
                 compute_routes,
                 gravity_assist_route,
-                porkchop_grid,
                 interstellar_estimate,
-                get_universe_bodies,
             ],
         )
         _nav_runner = Runner(agent=agent, app_name=_NAV_APP_NAME, session_service=_nav_session_service)

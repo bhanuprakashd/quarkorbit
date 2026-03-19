@@ -1044,9 +1044,18 @@ async def satellite_chat(request: SatelliteChatRequest):
 @app.post("/api/navigator/plan")
 async def navigator_plan(req: NavigatorPlanRequest):
     """AI plans 2-3 route options with explanation and narration."""
-    # First, always compute routes (this doesn't need AI)
+    # Always compute routes first (no AI needed for this)
     from tools.space_navigator import compute_routes as _compute_routes
     routes_data = _compute_routes(req.src, req.dest)
+    if "error" in routes_data:
+        raise HTTPException(status_code=400, detail=routes_data["error"])
+
+    # Prepare full routes (with waypoints) for frontend
+    full_routes = routes_data.pop("_full_routes", routes_data.get("routes", []))
+    full_routes_data = {**routes_data, "routes": full_routes}
+
+    best_idx = routes_data.get("recommended", 0)
+    best = full_routes[best_idx] if full_routes else {}
 
     try:
         result = await navigator_chat(
@@ -1058,34 +1067,29 @@ async def navigator_plan(req: NavigatorPlanRequest):
             }],
             session_id=f"plan-{req.src}-{req.dest}",
         )
-        # Inject computed routes into tool_calls if AI didn't call the tool
-        if not any(tc.get("tool") == "compute_routes" for tc in result.get("tool_calls", [])):
-            result.setdefault("tool_calls", []).append({
-                "tool": "compute_routes",
-                "input": {"src": req.src, "dest": req.dest},
-                "result": routes_data,
-            })
+        # Always inject full routes (with waypoints) for the frontend
+        result["tool_calls"] = [{
+            "tool": "compute_routes",
+            "input": {"src": req.src, "dest": req.dest},
+            "result": full_routes_data,
+        }]
         return result
     except Exception as e:
         logging.error(f"Navigator plan error: {type(e).__name__}: {e}", exc_info=True)
-        # Fallback: return computed routes without AI explanation
-        if "error" not in routes_data:
-            best_idx = routes_data.get("recommended", 0)
-            best = routes_data["routes"][best_idx]
-            return {
-                "response": f"**Route: {req.src.capitalize()} → {req.dest.capitalize()}**\n\n"
-                    f"- Type: {best['route_type']}\n"
-                    f"- Total ΔV: {best['total_dv_km_s']} km/s\n"
-                    f"- Travel time: {best['travel_time_days']} days\n"
-                    f"- Propulsion: {best['propulsion']}\n\n"
-                    f"*AI narrator unavailable — showing computed trajectory.*",
-                "tool_calls": [{
-                    "tool": "compute_routes",
-                    "input": {"src": req.src, "dest": req.dest},
-                    "result": routes_data,
-                }],
-            }
-        raise HTTPException(status_code=503, detail=str(e))
+        # Fallback: return routes without AI explanation
+        return {
+            "response": f"**Route: {req.src.capitalize()} → {req.dest.capitalize()}**\n\n"
+                f"- Type: {best.get('route_type', 'direct')}\n"
+                f"- Total ΔV: {best.get('total_dv_km_s', '?')} km/s\n"
+                f"- Travel time: {best.get('travel_time_days', '?')} days\n"
+                f"- Propulsion: {best.get('propulsion', 'chemical')}\n\n"
+                f"*AI narrator unavailable — showing computed trajectory.*",
+            "tool_calls": [{
+                "tool": "compute_routes",
+                "input": {"src": req.src, "dest": req.dest},
+                "result": full_routes_data,
+            }],
+        }
 
 
 @app.post("/api/navigator/chat")

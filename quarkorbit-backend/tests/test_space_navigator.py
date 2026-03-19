@@ -38,9 +38,12 @@ def test_compute_routes_returns_multiple():
     assert len(result["routes"]) >= 1
     assert len(result["routes"]) <= 3
     for route in result["routes"]:
-        assert "waypoints" in route
         assert "total_dv_km_s" in route
         assert "route_type" in route
+    # Full routes with waypoints are in _full_routes
+    assert "_full_routes" in result
+    assert len(result["_full_routes"]) >= 1
+    assert "waypoints" in result["_full_routes"][0]
 
 def test_compute_routes_has_recommended():
     result = compute_routes("earth", "mars")
