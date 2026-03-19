@@ -1063,15 +1063,19 @@ async def navigator_plan(req: NavigatorPlanRequest):
     best_idx = routes_data.get("recommended", 0)
     best = full_routes[best_idx] if full_routes else {}
 
+    # Try AI with 15s timeout, fall back to pure computation
     try:
-        result = await navigator_chat(
-            messages=[{
-                "role": "user",
-                "content": f"Plan routes from {req.src} to {req.dest}"
-                + (f" departing {req.departure_date}" if req.departure_date else "")
-                + ". Use compute_routes tool first, then explain the options and generate a narration script for the best route."
-            }],
-            session_id=f"plan-{req.src}-{req.dest}-{int(time.time())}",  # fresh session each plan
+        result = await asyncio.wait_for(
+            navigator_chat(
+                messages=[{
+                    "role": "user",
+                    "content": f"Plan routes from {req.src} to {req.dest}"
+                    + (f" departing {req.departure_date}" if req.departure_date else "")
+                    + ". Use compute_routes tool first, then explain the options and generate a narration script for the best route."
+                }],
+                session_id=f"plan-{req.src}-{req.dest}-{int(time.time())}",
+            ),
+            timeout=15,
         )
         # Always inject full routes (with waypoints) for the frontend
         result["tool_calls"] = [{
