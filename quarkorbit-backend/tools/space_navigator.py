@@ -6,6 +6,7 @@ Builds on mission_planner.py orbital mechanics.
 import math
 from tools.mission_planner import (
     lambert_trajectory,
+    launch_windows,
     _planet_state,
     _date_to_jd,
     _jd_to_date,
@@ -170,4 +171,126 @@ def compute_route(src: str, dest: str, departure_date: str) -> dict:
         "arrival_body": dest,
         "departure_date": departure_date,
         "arrival_date": arrival_date,
+    }
+
+
+def compute_routes(src: str, dest: str) -> dict:
+    """Compute 2-3 route options: direct + gravity assist (if applicable).
+    Returns dict with routes[], recommended index, or error.
+    """
+    routes = []
+
+    # Route 1: Direct transfer using best launch window in next 2 years
+    windows = launch_windows(
+        _resolve_body(src) or src,
+        _resolve_body(dest) or dest,
+        2026, 2027,
+    )
+    if "error" not in windows and windows.get("best_window"):
+        best = windows["best_window"]
+        direct = compute_route(src, dest, best["departure_date"])
+        if "error" not in direct:
+            direct["route_type"] = "direct"
+            routes.append(direct)
+
+    # Fallback direct with fixed date
+    if not routes:
+        direct = compute_route(src, dest, "2026-09-01")
+        if "error" not in direct:
+            direct["route_type"] = "direct"
+            routes.append(direct)
+
+    # Route 2: Gravity assist via inner/outer planet (for outer planets)
+    outer_planets = ["jupiter", "saturn", "uranus", "neptune"]
+    src_p = _resolve_body(src) or src
+    dest_p = _resolve_body(dest) or dest
+    if dest_p in outer_planets:
+        idx = outer_planets.index(dest_p)
+        if idx > 0:
+            via = outer_planets[idx - 1]
+            dep_date = routes[0]["departure_date"] if routes else "2026-09-01"
+            ga_route = gravity_assist_route(src, dest, [via], dep_date)
+            if "error" not in ga_route:
+                routes.append(ga_route)
+
+    # Recommend lowest delta-V
+    if not routes:
+        return {"error": "No valid routes found"}
+
+    recommended = min(range(len(routes)), key=lambda i: routes[i]["total_dv_km_s"])
+    return {"routes": routes, "recommended": recommended}
+
+
+def gravity_assist_route(src: str, dest: str, via: list[str], departure_date: str) -> dict:
+    """Multi-leg Lambert trajectory with gravity assist flybys.
+    Args:
+        src: source body
+        dest: destination body
+        via: ordered list of flyby bodies
+        departure_date: YYYY-MM-DD
+    """
+    legs = [src] + via + [dest]
+    all_waypoints = []
+    total_dv = 0.0
+    total_days = 0
+    current_date = departure_date
+
+    for i in range(len(legs) - 1):
+        leg_src = _resolve_body(legs[i]) or legs[i]
+        leg_dest = _resolve_body(legs[i + 1]) or legs[i + 1]
+
+        # Estimate TOF for this leg
+        leg_result = None
+        best_tof = 180
+        best_arr = None
+        for tof in [120, 180, 240, 360, 540, 900]:
+            jd = _date_to_jd(current_date)
+            arr_date = _jd_to_date(jd + tof)
+            test = lambert_trajectory(leg_src, leg_dest, current_date, arr_date)
+            if "error" not in test:
+                if leg_result is None or test["total_dv_km_s"] < leg_result["total_dv_km_s"]:
+                    leg_result = test
+                    best_tof = tof
+                    best_arr = arr_date
+        if leg_result is None:
+            return {"error": f"No valid trajectory for leg {legs[i]} -> {legs[i+1]}"}
+
+        total_dv += leg_result["total_dv_km_s"]
+        total_days += best_tof
+
+        # Generate waypoints for this leg
+        leg_route = compute_route(legs[i], legs[i + 1], current_date)
+        if "error" in leg_route:
+            return leg_route
+
+        # Remap t values for this leg's portion of the total journey
+        leg_fraction = best_tof / max(total_days, 1)
+        t_offset = (total_days - best_tof) / max(total_days, 1) if total_days > best_tof else 0
+        for wp in leg_route["waypoints"]:
+            wp["t"] = round(t_offset + wp["t"] * leg_fraction, 4)
+            if i > 0 and wp["t"] == t_offset:
+                wp["phase"] = "flyby"
+                wp["label"] = f"{legs[i].capitalize()} gravity assist"
+            all_waypoints.append(wp)
+
+        current_date = best_arr
+
+    # Normalize all t values to 0-1
+    if all_waypoints:
+        max_t = max(w["t"] for w in all_waypoints)
+        if max_t > 0:
+            for w in all_waypoints:
+                w["t"] = round(w["t"] / max_t, 4)
+
+    return {
+        "waypoints": all_waypoints,
+        "total_dv_km_s": round(total_dv, 3),
+        "travel_time_days": total_days,
+        "route_type": "gravity_assist",
+        "propulsion": "chemical",
+        "via": via,
+        "departure_body": src,
+        "arrival_body": dest,
+        "departure_date": departure_date,
+        "arrival_date": current_date,
     }

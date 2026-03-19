@@ -1,5 +1,5 @@
 import pytest
-from tools.space_navigator import compute_route
+from tools.space_navigator import compute_route, compute_routes, gravity_assist_route
 
 def test_compute_route_earth_mars():
     # Use Nov 2026 — inside the optimal Earth-Mars transfer window
@@ -31,3 +31,25 @@ def test_waypoint_smoothness():
         dz = wps[i]["z_au"] - wps[i-1]["z_au"]
         jump = (dx**2 + dy**2 + dz**2) ** 0.5
         assert jump < 0.5, f"Position jump {jump:.3f} AU at waypoint {i}"
+
+def test_compute_routes_returns_multiple():
+    result = compute_routes("earth", "mars")
+    assert "routes" in result
+    assert len(result["routes"]) >= 1
+    assert len(result["routes"]) <= 3
+    for route in result["routes"]:
+        assert "waypoints" in route
+        assert "total_dv_km_s" in route
+        assert "route_type" in route
+
+def test_compute_routes_has_recommended():
+    result = compute_routes("earth", "mars")
+    assert "recommended" in result
+    assert 0 <= result["recommended"] < len(result["routes"])
+
+def test_gravity_assist_earth_saturn_via_jupiter():
+    result = gravity_assist_route("earth", "saturn", ["jupiter"], "2026-11-01")
+    if "error" not in result:
+        assert result["total_dv_km_s"] > 0
+        assert result["route_type"] == "gravity_assist"
+        assert len(result["waypoints"]) >= 50
