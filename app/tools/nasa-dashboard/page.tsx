@@ -1,11 +1,17 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { 
-  MessageCircle, Send, Loader2, Sparkles, 
-  Orbit, Satellite, Crosshair, Globe, Wind, 
-  Search, SparklesIcon, ChevronDown
+import {
+  MessageCircle, Send, Loader2, Sparkles,
+  Orbit, Satellite, Crosshair, Globe, Wind,
+  Search, SparklesIcon, ChevronDown,
+  Camera, Earth, Image, Rocket
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+const APODSection = dynamic(() => import('./APODSection'), { ssr: false });
+const EarthSection = dynamic(() => import('./EarthSection'), { ssr: false });
+const MarsSection = dynamic(() => import('./MarsSection'), { ssr: false });
+const MediaSection = dynamic(() => import('./MediaSection'), { ssr: false });
 
 interface Message {
   id: string;
@@ -59,6 +65,10 @@ const DATA_TABS = [
   { id: 'space-weather', label: 'Space Weather', icon: <Wind size={16} /> },
   { id: 'exoplanets', label: 'Exoplanets', icon: <Globe size={16} /> },
   { id: 'mars', label: 'Mars Weather', icon: <Orbit size={16} /> },
+  { id: 'apod', label: 'APOD', icon: <Camera size={16} /> },
+  { id: 'earth', label: 'Earth', icon: <Earth size={16} /> },
+  { id: 'mars-gallery', label: 'Mars Gallery', icon: <Rocket size={16} /> },
+  { id: 'media', label: 'Media Library', icon: <Image size={16} /> },
 ];
 
 const SUGGESTIONS = [
@@ -171,7 +181,7 @@ export default function NASADashboard() {
           </div>
           <div>
             <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>NASA Dashboard</h1>
-            <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: 0 }}>AI-Powered Space Analytics</p>
+            <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: 0 }}>NASA Intelligence Dashboard</p>
           </div>
         </div>
         
@@ -189,6 +199,10 @@ export default function NASADashboard() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Wind size={14} color="#f59e0b" />
               <span>{dashboardData.spaceWeather?.flares || 0} flares</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Camera size={14} color="#8b5cf6" />
+              <span>APOD Live</span>
             </div>
           </div>
         )}
@@ -542,6 +556,14 @@ export default function NASADashboard() {
                 </div>
               </div>
             )}
+
+            {activeTab === 'apod' && <APODSection />}
+
+            {activeTab === 'earth' && <EarthSection />}
+
+            {activeTab === 'mars-gallery' && <MarsSection />}
+
+            {activeTab === 'media' && <MediaSection />}
           </div>
         </div>
       </div>
