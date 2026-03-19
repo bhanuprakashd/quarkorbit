@@ -20,7 +20,7 @@ function tick(simTime?: number) {
 }
 
 self.onmessage = (event: MessageEvent) => {
-  const { type, satellites, data } = event.data;
+  const { type, satellites } = event.data;
 
   switch (type) {
     case 'INIT': {

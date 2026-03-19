@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { AlertTriangle, Orbit, Activity, Calendar, TrendingUp, Loader2, Globe, Crosshair } from 'lucide-react';
+import { AlertTriangle, Orbit, Activity, Calendar, TrendingUp, Loader2, Globe, Crosshair, BarChart3, Target, LineChart } from 'lucide-react';
 
 const DebrisViewer = dynamic(() => import('./DebrisViewer'), { ssr: false });
+const CloseApproachTimeline = dynamic(() => import('./CloseApproachTimeline'), { ssr: false });
+const RiskAnalysis = dynamic(() => import('./RiskAnalysis'), { ssr: false });
+const ApproachProfile = dynamic(() => import('./ApproachProfile'), { ssr: false });
 
 interface DebrisObject {
   id: string;
@@ -43,6 +46,7 @@ export default function DebrisPredictorPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedDebris, setSelectedDebris] = useState<DebrisObject | null>(null);
   const [filter, setFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
+  const [activeTab, setActiveTab] = useState<'3d' | 'timeline' | 'risk' | 'profile'>('timeline');
 
   useEffect(() => {
     fetch('/api/debris')
@@ -51,9 +55,9 @@ export default function DebrisPredictorPage() {
         if (data.error) {
           setError(data.error);
         } else {
-          setDebris(data.debris);
+          setDebris(data.debris ?? []);
           setSummary(data.summary);
-          if (data.debris.length > 0) {
+          if (data.debris?.length > 0) {
             setSelectedDebris(data.debris[0]);
           }
         }
@@ -185,9 +189,70 @@ export default function DebrisPredictorPage() {
         </div>
       </div>
 
-      {/* Right Panel - 3D Viewer */}
-      <div style={{ flex: 1, position: 'relative' }}>
-        {selectedDebris && <DebrisViewer debris={selectedDebris} allDebris={debris} />}
+      {/* Right Panel - Tabbed Visualizations */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Tabs */}
+        <div style={{
+          display: 'flex', gap: '4px', padding: '8px 16px',
+          borderBottom: '1px solid var(--border-color)',
+          background: 'var(--bg-secondary)',
+        }}>
+          {([
+            { id: 'timeline' as const, label: 'Timeline', icon: <BarChart3 size={14} /> },
+            { id: 'risk' as const, label: 'Risk Matrix', icon: <Target size={14} /> },
+            { id: 'profile' as const, label: 'Approach Profile', icon: <LineChart size={14} /> },
+            { id: '3d' as const, label: '3D Orbits', icon: <Globe size={14} /> },
+          ]).map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '6px',
+                padding: '8px 14px', borderRadius: '8px', border: 'none',
+                background: activeTab === tab.id ? 'var(--bg-card)' : 'transparent',
+                color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap',
+              }}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+          {activeTab === '3d' && selectedDebris && (
+            <DebrisViewer debris={selectedDebris} allDebris={debris} />
+          )}
+          {activeTab === 'timeline' && (
+            <CloseApproachTimeline
+              debris={debris}
+              selectedId={selectedDebris?.id ?? null}
+              onSelect={setSelectedDebris}
+            />
+          )}
+          {activeTab === 'risk' && (
+            <RiskAnalysis
+              debris={debris}
+              selectedId={selectedDebris?.id ?? null}
+              onSelect={setSelectedDebris}
+            />
+          )}
+          {activeTab === 'profile' && selectedDebris && (
+            <ApproachProfile debris={selectedDebris} />
+          )}
+          {activeTab === 'profile' && !selectedDebris && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', fontSize: '14px' }}>
+              Select a debris object to view its approach profile
+            </div>
+          )}
+          {activeTab === '3d' && !selectedDebris && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', fontSize: '14px' }}>
+              Select a debris object to view its 3D orbit
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
