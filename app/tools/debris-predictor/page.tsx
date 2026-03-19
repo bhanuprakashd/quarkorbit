@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { AlertTriangle, Orbit, Activity, Calendar, TrendingUp, Loader2, Globe, Crosshair, BarChart3, Target, LineChart } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 const DebrisViewer = dynamic(() => import('./DebrisViewer'), { ssr: false });
 const CloseApproachTimeline = dynamic(() => import('./CloseApproachTimeline'), { ssr: false });
@@ -40,6 +41,8 @@ const STARTER_QUERIES = [
 ];
 
 export default function DebrisPredictorPage() {
+  const isMobile = useIsMobile();
+  const [showList, setShowList] = useState(true);
   const [debris, setDebris] = useState<DebrisObject[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,9 +106,47 @@ export default function DebrisPredictorPage() {
   }
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
+      {/* Mobile toggle */}
+      {isMobile && (
+        <div style={{
+          display: 'flex', gap: '8px', padding: '8px 12px',
+          borderBottom: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+        }}>
+          <button
+            onClick={() => setShowList(true)}
+            style={{
+              padding: '6px 12px', borderRadius: '8px', border: 'none',
+              background: showList ? '#ef4444' : 'var(--bg-tertiary)',
+              color: showList ? '#fff' : 'var(--text-secondary)',
+              fontSize: '12px', cursor: 'pointer',
+            }}
+          >
+            Objects
+          </button>
+          <button
+            onClick={() => setShowList(false)}
+            style={{
+              padding: '6px 12px', borderRadius: '8px', border: 'none',
+              background: !showList ? '#ef4444' : 'var(--bg-tertiary)',
+              color: !showList ? '#fff' : 'var(--text-secondary)',
+              fontSize: '12px', cursor: 'pointer',
+            }}
+          >
+            Visualizations
+          </button>
+        </div>
+      )}
       {/* Left Panel - Debris List */}
-      <div style={{ width: '380px', minWidth: '320px', display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+      <div style={{
+        width: isMobile ? '100%' : '380px',
+        minWidth: isMobile ? undefined : '320px',
+        display: isMobile && !showList ? 'none' : 'flex',
+        flexDirection: 'column',
+        borderRight: isMobile ? 'none' : '1px solid var(--border-color)',
+        background: 'var(--bg-secondary)',
+        ...(isMobile ? { flex: 1 } : {}),
+      }}>
         {/* Header */}
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-tertiary)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -190,7 +231,7 @@ export default function DebrisPredictorPage() {
       </div>
 
       {/* Right Panel - Tabbed Visualizations */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: isMobile && showList ? 'none' : 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* Tabs */}
         <div style={{
           display: 'flex', gap: '4px', padding: '8px 16px',

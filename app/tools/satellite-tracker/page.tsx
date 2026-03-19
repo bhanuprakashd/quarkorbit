@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'rea
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Satellite, Globe, Filter, Share2, X, Sparkles } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import {
   TLESatellite, CATEGORY_COLORS, SatelliteRecord,
   satGeodetic, orbitalPeriodMin, initSatelliteRecords,
@@ -60,7 +61,9 @@ interface SelectedSatInfo {
 }
 
 function SatelliteTrackerContent() {
+  const isMobile = useIsMobile();
   const searchParams = useSearchParams();
+  const [showSidebar, setShowSidebar] = useState(false);
 
   const [tles, setTles]                       = useState<TLESatellite[]>([]);
   const [records, setRecords]                 = useState<SatelliteRecord[]>([]);
@@ -304,13 +307,43 @@ function SatelliteTrackerContent() {
   const catColor = selected ? (CATEGORY_COLORS[selected.sat.category] ?? '#6b7280') : '#6b7280';
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
+
+      {/* Mobile toggle */}
+      {isMobile && (
+        <div style={{
+          display: 'flex', gap: '8px', padding: '8px 12px',
+          borderBottom: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+        }}>
+          <button
+            onClick={() => setShowSidebar(!showSidebar)}
+            style={{
+              padding: '6px 12px', borderRadius: '8px', border: 'none',
+              background: showSidebar ? '#f97316' : 'var(--bg-tertiary)',
+              color: showSidebar ? '#fff' : 'var(--text-secondary)',
+              fontSize: '12px', cursor: 'pointer',
+            }}
+          >
+            {showSidebar ? 'Globe' : 'Satellites'}
+          </button>
+          {selected && (
+            <span style={{ fontSize: '12px', color: '#f97316', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Satellite size={12} /> {selected.sat.name}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* ── Sidebar (300px) ── */}
       <div style={{
-        width: '300px', minWidth: '300px', display: 'flex', flexDirection: 'column',
-        borderRight: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+        width: isMobile ? '100%' : '300px',
+        minWidth: isMobile ? undefined : '300px',
+        display: isMobile && !showSidebar ? 'none' : 'flex',
+        flexDirection: 'column',
+        borderRight: isMobile ? 'none' : '1px solid var(--border-color)',
+        background: 'var(--bg-secondary)',
         overflowY: 'auto',
+        ...(isMobile ? { flex: 1 } : {}),
       }}>
         {/* Header */}
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-color)' }}>
@@ -410,7 +443,7 @@ function SatelliteTrackerContent() {
       </div>
 
       {/* ── Globe + Detail Panel ── */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: isMobile && showSidebar ? 'none' : 'flex', flexDirection: isMobile ? 'column' : 'row', overflow: 'hidden' }}>
 
         {/* Globe */}
         <div style={{ flex: 1, position: 'relative', minWidth: 0 }}>
@@ -511,17 +544,19 @@ function SatelliteTrackerContent() {
 
         {/* Slide-in Detail Panel */}
         <div style={{
-          width: panelOpen ? '380px' : '0',
-          minWidth: panelOpen ? '380px' : '0',
+          width: isMobile ? (panelOpen ? '100%' : '0') : (panelOpen ? '380px' : '0'),
+          minWidth: isMobile ? undefined : (panelOpen ? '380px' : '0'),
+          maxHeight: isMobile ? (panelOpen ? '50vh' : '0') : undefined,
           overflow: 'hidden',
-          transition: 'min-width 250ms ease, width 250ms ease',
-          borderLeft: panelOpen ? '1px solid var(--border-color)' : 'none',
+          transition: isMobile ? 'max-height 250ms ease' : 'min-width 250ms ease, width 250ms ease',
+          borderLeft: !isMobile && panelOpen ? '1px solid var(--border-color)' : 'none',
+          borderTop: isMobile && panelOpen ? '1px solid var(--border-color)' : 'none',
           background: 'var(--bg-secondary)',
           display: 'flex',
           flexDirection: 'column',
         }}>
           {selected && (
-            <div style={{ width: '380px', overflowY: 'auto', height: '100%' }}>
+            <div style={{ width: isMobile ? '100%' : '380px', overflowY: 'auto', height: '100%' }}>
 
               {/* Panel header */}
               <div style={{

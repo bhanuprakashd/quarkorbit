@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Send, Loader2, Rocket, Zap, Globe, Telescope } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -169,6 +170,7 @@ function ToolCallCard({ call }: { call: ToolCall }) {
 }
 
 export default function MissionPlannerPage() {
+  const isMobile = useIsMobile();
   const [messages, setMessages] = useState<Message[]>([]);
   const [toolCallsPerMessage, setToolCallsPerMessage] = useState<ToolCall[][]>([]);
   const [input, setInput] = useState('');
@@ -229,15 +231,17 @@ export default function MissionPlannerPage() {
       paddingTop: '72px',
       height: '100vh',
       display: 'flex',
+      flexDirection: isMobile ? 'column' : 'row',
       background: 'var(--bg-primary)',
     }}>
       {/* ── Chat panel (45%) ── */}
       <div style={{
-        width: '45%',
-        minWidth: '320px',
+        width: isMobile ? '100%' : '45%',
+        minWidth: isMobile ? undefined : '320px',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid var(--border-color)',
+        borderRight: isMobile ? 'none' : '1px solid var(--border-color)',
+        ...(isMobile ? { maxHeight: '50vh', borderBottom: '1px solid var(--border-color)' } : {}),
       }}>
         {/* Header */}
         <div style={{
@@ -273,7 +277,7 @@ export default function MissionPlannerPage() {
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '13px' }}>
                   Ask about delta-V, Hohmann transfers, launch windows, or interplanetary trajectories.
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '8px' }}>
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}

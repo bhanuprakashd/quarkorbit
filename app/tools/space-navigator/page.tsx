@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { Message, RouteOption, BodyInfo, NarrationBlock } from './types';
 import FlightHUD from './components/FlightHUD';
 import TimelineScrubber from './components/TimelineScrubber';
@@ -20,6 +21,7 @@ const BODIES = [
 ];
 
 export default function SpaceNavigatorPage() {
+  const isMobile = useIsMobile();
   const [src, setSrc] = useState('Earth');
   const [dest, setDest] = useState('Mars');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -212,11 +214,14 @@ export default function SpaceNavigatorPage() {
       </div>
 
       {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: isMobile ? 'column' : 'row', overflow: 'hidden' }}>
         {/* Chat Panel */}
         <div style={{
-          width: '300px', display: 'flex', flexDirection: 'column',
-          borderRight: '1px solid var(--border-color)', background: 'var(--bg-primary)',
+          width: isMobile ? '100%' : '300px', display: 'flex', flexDirection: 'column',
+          borderRight: isMobile ? 'none' : '1px solid var(--border-color)',
+          borderBottom: isMobile ? '1px solid var(--border-color)' : 'none',
+          background: 'var(--bg-primary)',
+          ...(isMobile ? { maxHeight: '40vh' } : {}),
         }}>
           <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
             {messages.map((m, i) => (
@@ -311,9 +316,11 @@ export default function SpaceNavigatorPage() {
         </div>
 
         {/* Flight HUD */}
-        <div style={{ width: '200px', padding: '12px', overflowY: 'auto' }}>
-          <FlightHUD route={activeRoute} progress={progress} />
-        </div>
+        {!isMobile && (
+          <div style={{ width: '200px', padding: '12px', overflowY: 'auto' }}>
+            <FlightHUD route={activeRoute} progress={progress} />
+          </div>
+        )}
       </div>
 
       {/* Timeline */}

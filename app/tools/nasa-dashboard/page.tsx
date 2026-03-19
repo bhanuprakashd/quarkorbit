@@ -7,6 +7,7 @@ import {
   Search, SparklesIcon, ChevronDown,
   Camera, Earth, Image, Rocket
 } from 'lucide-react';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import dynamic from 'next/dynamic';
 const APODSection = dynamic(() => import('./APODSection'), { ssr: false });
 const EarthSection = dynamic(() => import('./EarthSection'), { ssr: false });
@@ -81,6 +82,8 @@ const SUGGESTIONS = [
 ];
 
 export default function NASADashboard() {
+  const isMobile = useIsMobile();
+  const [showChat, setShowChat] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     { id: '1', role: 'assistant', content: 'Hello! I\'m your NASA AI Assistant. Ask me about:\n\n🪨 Asteroids & Near-Earth Objects\n🛰️ Satellites (ISS, Tian Gong)\n🌞 Space Weather (Solar storms)\n🪐 Exoplanets & Habitability\n🔴 Mars Weather\n🚀 Mission Planning\n\nWhat would you like to know?' }
   ]);
@@ -186,7 +189,7 @@ export default function NASADashboard() {
         </div>
         
         {/* Quick Stats */}
-        {dashboardData && (
+        {dashboardData && !isMobile && (
           <div style={{ display: 'flex', gap: '16px', fontSize: '11px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Crosshair size={14} color="#ef4444" />
@@ -206,12 +209,32 @@ export default function NASADashboard() {
             </div>
           </div>
         )}
+        {isMobile && (
+          <button
+            onClick={() => setShowChat(!showChat)}
+            style={{
+              padding: '6px 12px', borderRadius: '8px', border: 'none',
+              background: showChat ? '#1e90ff' : 'var(--bg-tertiary)',
+              color: showChat ? '#fff' : 'var(--text-secondary)',
+              fontSize: '12px', cursor: 'pointer', marginLeft: 'auto',
+            }}
+          >
+            {showChat ? 'Dashboard' : 'Chat'}
+          </button>
+        )}
       </div>
 
       {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: isMobile ? 'column' : 'row', overflow: 'hidden' }}>
         {/* Chat Panel */}
-        <div style={{ width: '400px', display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+        <div style={{
+          width: isMobile ? '100%' : '400px',
+          display: isMobile && !showChat ? 'none' : 'flex',
+          flexDirection: 'column',
+          borderRight: isMobile ? 'none' : '1px solid var(--border-color)',
+          background: 'var(--bg-secondary)',
+          ...(isMobile ? { flex: 1 } : {}),
+        }}>
           {/* Messages */}
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
             {messages.map(msg => (
@@ -286,7 +309,7 @@ export default function NASADashboard() {
         </div>
 
         {/* Visualization Panel */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, display: isMobile && showChat ? 'none' : 'flex', flexDirection: 'column' }}>
           {/* Tabs */}
           <div style={{ 
             display: 'flex', gap: '4px', padding: '8px 16px', 
@@ -314,7 +337,7 @@ export default function NASADashboard() {
           {/* Content */}
           <div style={{ flex: 1, padding: '20px', overflowY: 'auto', background: 'var(--bg-primary)' }}>
             {activeTab === 'overview' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '16px' }}>
                 {/* Asteroids Card */}
                 <div style={{ background: 'var(--bg-card)', borderRadius: '16px', padding: '20px', border: '1px solid var(--border-color)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
@@ -424,7 +447,7 @@ export default function NASADashboard() {
             {activeTab === 'satellites' && (
               <div>
                 <h3 style={{ fontSize: '14px', marginBottom: '16px' }}>🛰️ Active Satellites</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: '16px' }}>
                   <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '16px' }}>
                     <div style={{ fontSize: '16px', fontWeight: 700, marginBottom: '12px' }}>ISS (ZARYA)</div>
                     <div style={{ fontSize: '24px', fontWeight: 700, color: '#22c55e' }}>
@@ -477,7 +500,7 @@ export default function NASADashboard() {
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Current Status</div>
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '16px' }}>
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: '28px', fontWeight: 700 }}>{dashboardData?.spaceWeather?.flares || 0}</div>
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Solar Flares (24h)</div>
@@ -527,9 +550,9 @@ export default function NASADashboard() {
               <div>
                 <h3 style={{ fontSize: '14px', marginBottom: '16px' }}>🔴 Mars Weather (InSight)</h3>
                 <div style={{ background: 'var(--bg-card)', padding: '24px', borderRadius: '16px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '24px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: '24px' }}>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '48px', fontWeight: 700, color: '#f97316' }}>
+                      <div style={{ fontSize: isMobile ? '36px' : '48px', fontWeight: 700, color: '#f97316' }}>
                         {dashboardData?.marsWeather?.temp?.toFixed(1) || 0}°C
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Temperature</div>
