@@ -81,3 +81,25 @@ def test_get_universe_bodies():
     assert "planet" in types
     assert "star" in types
     assert len(result["bodies"]) > 30
+
+
+# --- Integration tests (FastAPI TestClient) ---
+
+from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+def test_bodies_endpoint():
+    response = client.get("/api/navigator/bodies?date=2026-06-15")
+    assert response.status_code == 200
+    data = response.json()
+    assert "bodies" in data
+    assert len(data["bodies"]) > 10
+
+def test_porkchop_endpoint():
+    response = client.get("/api/navigator/porkchop?src=earth&dest=mars&year=2026")
+    assert response.status_code == 200
+    data = response.json()
+    assert "dv_grid" in data
+    assert "best" in data
