@@ -942,8 +942,13 @@ async def nasa_image_library(
         raise HTTPException(status_code=503, detail="NASA Image Library unavailable")
 
 
+_sat_info_cache: dict[int, str] = {}  # norad_id -> description
+
 @app.post("/api/satellites/ai-info")
 async def satellite_ai_info(request: SatelliteAIInfoRequest):
+    # Cache satellite descriptions — same satellite never needs re-describing
+    if request.norad_id in _sat_info_cache:
+        return {"description": _sat_info_cache[request.norad_id]}
     api_key = os.environ.get("OPENROUTER_API_KEY", "")
     if not api_key:
         return {"description": ""}
@@ -976,6 +981,7 @@ async def satellite_ai_info(request: SatelliteAIInfoRequest):
         resp.raise_for_status()
         data = resp.json()
         description = data["choices"][0]["message"]["content"]
+        _sat_info_cache[request.norad_id] = description
         return {"description": description}
     except Exception as exc:
         logger.error("satellite ai-info error: %s", exc)
@@ -1012,7 +1018,7 @@ async def satellite_chat(request: SatelliteChatRequest):
         f"Answer concisely. Use the provided data when relevant to the question."
     )
 
-    messages = [{"role": "system", "content": system_prompt}] + request.messages
+    messages = [{"role": "system", "content": system_prompt}] + request.messages[-6:]  # limit history
 
     try:
         resp = requests.post(
@@ -1065,7 +1071,7 @@ async def navigator_plan(req: NavigatorPlanRequest):
                 + (f" departing {req.departure_date}" if req.departure_date else "")
                 + ". Use compute_routes tool first, then explain the options and generate a narration script for the best route."
             }],
-            session_id=f"plan-{req.src}-{req.dest}",
+            session_id=f"plan-{req.src}-{req.dest}-{int(time.time())}",  # fresh session each plan
         )
         # Always inject full routes (with waypoints) for the frontend
         result["tool_calls"] = [{
