@@ -31,6 +31,12 @@ from sources.openalex import (
 from tools.mission_planner import chat as mission_chat
 from tools import satellite_tracker
 from tools.debris_predictor import fetch_debris
+from tools.space_navigator import (
+    chat as navigator_chat,
+    compute_routes as nav_compute_routes,
+    porkchop_grid as nav_porkchop_grid,
+    get_universe_bodies as nav_get_universe_bodies,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -473,6 +479,18 @@ class SatelliteContext(BaseModel):
 class SatelliteChatRequest(BaseModel):
     satellite: SatelliteContext
     messages: list[dict]
+
+
+class NavigatorPlanRequest(BaseModel):
+    src: str
+    dest: str
+    departure_date: str | None = None
+
+
+class NavigatorChatRequest(BaseModel):
+    messages: list[dict]
+    session_id: str
+    route_context: dict | None = None
 
 
 @app.post("/api/mission-planner/chat")
@@ -1019,3 +1037,74 @@ async def satellite_chat(request: SatelliteChatRequest):
     except Exception as exc:
         logger.error("satellite chat error: %s", exc)
         return {"reply": "Sorry, I couldn't answer that. Please try again."}
+
+
+# ── AI Space Navigator ──────────────────────────────────────────────
+
+@app.post("/api/navigator/plan")
+async def navigator_plan(req: NavigatorPlanRequest):
+    """AI plans 2-3 route options with explanation and narration."""
+    try:
+        result = await navigator_chat(
+            messages=[{
+                "role": "user",
+                "content": f"Plan routes from {req.src} to {req.dest}"
+                + (f" departing {req.departure_date}" if req.departure_date else "")
+                + ". Use compute_routes tool first, then explain the options and generate a narration script for the best route."
+            }],
+            session_id=f"plan-{req.src}-{req.dest}",
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+@app.post("/api/navigator/chat")
+async def navigator_chat_endpoint(req: NavigatorChatRequest):
+    """Mid-flight Q&A with route context."""
+    try:
+        result = await navigator_chat(
+            messages=req.messages,
+            session_id=req.session_id,
+            route_context=req.route_context,
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+@app.get("/api/navigator/bodies")
+async def navigator_bodies(date: str = Query(default="2026-06-15")):
+    """All renderable bodies with positions for the 3D scene."""
+    try:
+        return nav_get_universe_bodies(date)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+_porkchop_cache: dict = {}
+_porkchop_lock = asyncio.Lock()
+_PORKCHOP_TTL = 86400
+
+
+@app.get("/api/navigator/porkchop")
+async def navigator_porkchop(
+    src: str = Query(...),
+    dest: str = Query(...),
+    year: int = Query(default=2026),
+):
+    """30x30 Lambert DV grid for porkchop plot."""
+    cache_key = f"{src}-{dest}-{year}"
+    cached = _porkchop_cache.get(cache_key)
+    if cached and (time.time() - cached["ts"]) < _PORKCHOP_TTL:
+        return cached["data"]
+    async with _porkchop_lock:
+        cached = _porkchop_cache.get(cache_key)
+        if cached and (time.time() - cached["ts"]) < _PORKCHOP_TTL:
+            return cached["data"]
+        try:
+            result = nav_porkchop_grid(src, dest, year)
+            _porkchop_cache[cache_key] = {"data": result, "ts": time.time()}
+            return result
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
