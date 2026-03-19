@@ -1,7 +1,7 @@
 // quarkorbit/app/api/satellites/route.ts
 import { NextResponse } from 'next/server';
 
-const BACKEND = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const BACKEND = 'https://quarkorbit-backend-production.up.railway.app';
 
 export async function GET() {
   try {
