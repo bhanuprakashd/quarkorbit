@@ -19,10 +19,10 @@ self.onmessage = (event: MessageEvent) => {
 
   if (type === 'INIT') {
     records = initSatelliteRecords(satellites as TLESatellite[]);
+    self.postMessage({ type: 'READY', count: records.length });
     tick();
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = setInterval(tick, TICK_MS);
-    self.postMessage({ type: 'READY', count: records.length });
   }
 
   if (type === 'STOP') {
