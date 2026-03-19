@@ -30,6 +30,7 @@ from sources.openalex import (
 )
 from tools.mission_planner import chat as mission_chat
 from tools import satellite_tracker
+from tools.debris_predictor import fetch_debris
 
 logger = logging.getLogger(__name__)
 
@@ -493,6 +494,12 @@ async def get_satellite_tles():
     if "error" in result and not result.get("satellites"):
         raise HTTPException(status_code=503, detail=result["error"])
     return result
+
+
+@app.get("/api/debris")
+async def get_debris():
+    """Return Near Earth Object close-approach data. Cached for 1 hour."""
+    return fetch_debris()
 
 
 @app.post("/api/satellites/ai-info")
