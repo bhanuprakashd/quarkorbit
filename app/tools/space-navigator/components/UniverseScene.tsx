@@ -116,21 +116,78 @@ function FlightPath({ waypoints }: { waypoints: Waypoint[] }) {
   );
 }
 
+// ── Rocket built from primitives ───────────────────────────────────
+function RocketModel() {
+  return (
+    <group rotation={[Math.PI / 2, 0, 0]}>
+      {/* Nosecone */}
+      <mesh position={[0, 0.04, 0]}>
+        <coneGeometry args={[0.008, 0.025, 8]} />
+        <meshStandardMaterial color="#e0e0e0" metalness={0.6} roughness={0.3} />
+      </mesh>
+      {/* Main body */}
+      <mesh position={[0, 0.01, 0]}>
+        <cylinderGeometry args={[0.008, 0.008, 0.04, 8]} />
+        <meshStandardMaterial color="#cccccc" metalness={0.5} roughness={0.3} />
+      </mesh>
+      {/* Body stripe */}
+      <mesh position={[0, 0.015, 0]}>
+        <cylinderGeometry args={[0.0085, 0.0085, 0.008, 8]} />
+        <meshStandardMaterial color="#00d4ff" emissive="#00d4ff" emissiveIntensity={0.5} />
+      </mesh>
+      {/* Engine section */}
+      <mesh position={[0, -0.015, 0]}>
+        <cylinderGeometry args={[0.008, 0.012, 0.015, 8]} />
+        <meshStandardMaterial color="#888888" metalness={0.7} roughness={0.2} />
+      </mesh>
+      {/* Engine nozzle */}
+      <mesh position={[0, -0.027, 0]}>
+        <coneGeometry args={[0.01, 0.012, 8]} />
+        <meshStandardMaterial color="#555555" metalness={0.8} roughness={0.2} />
+      </mesh>
+      {/* Fins (4x) */}
+      {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((angle, i) => (
+        <mesh
+          key={i}
+          position={[
+            Math.cos(angle) * 0.012,
+            -0.018,
+            Math.sin(angle) * 0.012,
+          ]}
+          rotation={[0, -angle, 0]}
+        >
+          <boxGeometry args={[0.001, 0.02, 0.015]} />
+          <meshStandardMaterial color="#cc3333" emissive="#cc3333" emissiveIntensity={0.2} />
+        </mesh>
+      ))}
+      {/* Engine flame */}
+      <mesh position={[0, -0.04, 0]}>
+        <coneGeometry args={[0.007, 0.03, 8]} />
+        <meshBasicMaterial color="#ff6600" transparent opacity={0.8} />
+      </mesh>
+      <mesh position={[0, -0.045, 0]}>
+        <coneGeometry args={[0.004, 0.02, 8]} />
+        <meshBasicMaterial color="#ffcc00" transparent opacity={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
 // ── Spacecraft with trail ──────────────────────────────────────────
 function Spacecraft({ spline, progress }: { spline: THREE.CatmullRomCurve3; progress: number }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
   const glowRef = useRef<THREE.PointLight>(null);
 
   useFrame(() => {
-    if (!meshRef.current) return;
+    if (!groupRef.current) return;
     const t = Math.min(1, Math.max(0, progress));
     const pos = spline.getPointAt(t);
-    meshRef.current.position.copy(pos);
+    groupRef.current.position.copy(pos);
 
-    // Look ahead
+    // Look ahead for orientation
     const lookT = Math.min(1, t + 0.01);
     const lookPos = spline.getPointAt(lookT);
-    meshRef.current.lookAt(lookPos);
+    groupRef.current.lookAt(lookPos);
 
     // Engine glow follows
     if (glowRef.current) glowRef.current.position.copy(pos);
@@ -138,13 +195,11 @@ function Spacecraft({ spline, progress }: { spline: THREE.CatmullRomCurve3; prog
 
   return (
     <>
-      {/* Spacecraft cone */}
-      <mesh ref={meshRef}>
-        <coneGeometry args={[0.02, 0.06, 8]} />
-        <meshStandardMaterial color="#00d4ff" emissive="#00d4ff" emissiveIntensity={1} />
-      </mesh>
-      {/* Engine glow */}
-      <pointLight ref={glowRef} color="#00d4ff" intensity={2} distance={0.5} />
+      <group ref={groupRef} scale={[1.5, 1.5, 1.5]}>
+        <RocketModel />
+      </group>
+      {/* Engine glow light */}
+      <pointLight ref={glowRef} color="#ff6600" intensity={2} distance={0.5} />
     </>
   );
 }
