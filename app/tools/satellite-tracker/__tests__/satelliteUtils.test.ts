@@ -65,15 +65,15 @@ describe('computeFootprintRing', () => {
 });
 
 describe('predictPasses', () => {
-  it('returns empty array for geostationary satellite (always above)', () => {
-    // GEO is always visible from near-equator observer — expect array length
-    // We just verify return type is an array
+  it('only returns passes above minimum elevation', () => {
     const satrec = satellite.twoline2satrec(
-      '1 00001U 58001B   00179.78495062  .00000023  00000-0  28098-4 0  4753',
-      '2 00001  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667',
+      '1 25544U 98067A   24001.00000000  .00001234  00000-0  12345-4 0  9992',
+      '2 25544  51.6416  10.0000 0002345 100.0000 260.0000 15.49818148000000',
     );
-    const result = predictPasses(satrec, 0, 0, 0, Date.now());
-    expect(Array.isArray(result)).toBe(true);
+    const result = predictPasses(satrec, 51.5, -0.1, 0, Date.now(), 24, 60, 5);
+    result.forEach(p => {
+      expect(p.maxElDeg).toBeGreaterThanOrEqual(5);
+    });
   });
 
   it('returns at most 3 passes', () => {
@@ -98,6 +98,7 @@ describe('predictPasses', () => {
       expect(typeof p.durationMin).toBe('number');
       expect(p.setUtc).toBeGreaterThan(p.riseUtc);
       expect(p.durationMin).toBeGreaterThan(0);
+      expect(p.maxElDeg).toBeGreaterThanOrEqual(5); // default minElevationDeg
     });
   });
 });

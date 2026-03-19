@@ -195,7 +195,7 @@ export function predictPasses(
   const stepMs = stepSec * 1000;
   const passes: PassEvent[] = [];
   let wasAbove = false;
-  let riseUtc = 0;
+  let riseUtc = fromTime;
   let currentMaxEl = 0;
 
   for (let t = fromTime; t <= endTime && passes.length < 3; t += stepMs) {
@@ -221,6 +221,16 @@ export function predictPasses(
         durationMin: (t - riseUtc) / 60_000,
       });
     }
+  }
+
+  // Emit pass that was still ongoing at the end of the window
+  if (wasAbove) {
+    passes.push({
+      riseUtc,
+      setUtc: endTime,
+      maxElDeg: currentMaxEl,
+      durationMin: (endTime - riseUtc) / 60_000,
+    });
   }
 
   return passes;
