@@ -7,15 +7,16 @@ const TICK_MS = 10_000; // 10 seconds
 let records: SatelliteRecord[] = [];
 let tickTimer: ReturnType<typeof setInterval> | null = null;
 
-function tick() {
+function tick(simTime?: number) {
   if (records.length === 0) return;
-  const positions = propagateAll(records, new Date());
+  const date = simTime ? new Date(simTime) : new Date();
+  const positions = propagateAll(records, date);
   const ids = new Int32Array(records.map(r => r.id));
   self.postMessage({ type: 'POSITIONS', positions, ids }, [positions.buffer, ids.buffer]);
 }
 
 self.onmessage = (event: MessageEvent) => {
-  const { type, satellites } = event.data;
+  const { type, satellites, data } = event.data;
 
   if (type === 'INIT') {
     records = initSatelliteRecords(satellites as TLESatellite[]);
@@ -29,5 +30,18 @@ self.onmessage = (event: MessageEvent) => {
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = null;
     records = [];
+  }
+
+  switch (type) {
+    case 'TICK': {
+      tick(event.data.simTime);
+      break;
+    }
+    case 'SET_RATE': {
+      clearInterval(tickTimer!);
+      tick(event.data.simTime);
+      tickTimer = setInterval(() => tick(), event.data.intervalMs);
+      break;
+    }
   }
 };
