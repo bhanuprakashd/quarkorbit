@@ -1,7 +1,7 @@
 // app/tools/satellite-tracker/SatelliteGlobe.tsx
 'use client';
 
-import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -59,14 +59,14 @@ interface SatPointsProps {
   onSelectSat: (noradId: number) => void;
   onPositionsReady: (count: number) => void;
   onTick: (secondsAgo: number) => void;
+  positionsRef: React.MutableRefObject<Float32Array>;
+  idsRef: React.MutableRefObject<Int32Array>;
 }
 
-function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick }: SatPointsProps) {
+function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick, positionsRef, idsRef }: SatPointsProps) {
   const pointsRef = useRef<THREE.Points>(null!);
   const colorAttrRef = useRef<THREE.BufferAttribute>(null!);
   const workerRef = useRef<Worker | null>(null);
-  const positionsRef = useRef<Float32Array>(new Float32Array(0));
-  const idsRef = useRef<Int32Array>(new Int32Array(0));
   const lastTickRef = useRef<number>(Date.now());
 
   const { colorsArray, count } = useMemo(() => {
@@ -206,6 +206,38 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   );
 }
 
+// ── CameraFollow ─────────────────────────────────────────────────────
+
+function CameraFollow({
+  followMode,
+  selectedId,
+  positionsRef,
+  idsRef,
+  orbitControlsRef,
+}: {
+  followMode: boolean;
+  selectedId: number | null;
+  positionsRef: React.MutableRefObject<Float32Array>;
+  idsRef: React.MutableRefObject<Int32Array>;
+  orbitControlsRef: React.MutableRefObject<any>;
+}) {
+  useFrame(() => {
+    if (!followMode || selectedId === null || !orbitControlsRef.current) return;
+    const ids = idsRef.current;
+    const pos = positionsRef.current;
+    let idx = -1;
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] === selectedId) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    orbitControlsRef.current.target.lerp(
+      { x: pos[idx * 3], y: pos[idx * 3 + 1], z: pos[idx * 3 + 2] },
+      0.05,
+    );
+  });
+  return null;
+}
+
 // ── OrbitOverlay ──────────────────────────────────────────────────────
 
 interface OrbitOverlayProps {
@@ -333,13 +365,18 @@ interface SatelliteGlobeProps {
   onCountUpdate: (count: number) => void;
   onTickUpdate: (secondsAgo: number) => void;
   selectedRecord: SatelliteRecord | null;
+  selectedId: number | null;
+  followMode: boolean;
 }
 
 export default function SatelliteGlobe({
-  tles, filterCategory, onSelectSat, onCountUpdate, onTickUpdate, selectedRecord,
+  tles, filterCategory, onSelectSat, onCountUpdate, onTickUpdate, selectedRecord, selectedId, followMode,
 }: SatelliteGlobeProps) {
   const [webglOk] = useState(() => typeof window === 'undefined' || isWebGLAvailable());
   const recordsRef = useRef<SatelliteRecord[]>([]);
+  const positionsRef = useRef<Float32Array>(new Float32Array(0));
+  const idsRef = useRef<Int32Array>(new Int32Array(0));
+  const orbitControlsRef = useRef<any>(null);
 
   useEffect(() => {
     recordsRef.current = initSatelliteRecords(tles);
@@ -370,7 +407,7 @@ export default function SatelliteGlobe({
       <ambientLight intensity={0.3} />
       <directionalLight position={[5, 3, 5]} intensity={1.2} />
       <Stars radius={100} depth={50} count={2000} factor={4} />
-      <OrbitControls enablePan={false} enableZoom={true} enableRotate={true} minDistance={1.2} maxDistance={10} />
+      <OrbitControls ref={orbitControlsRef} enablePan={false} enableZoom={true} enableRotate={true} minDistance={1.2} maxDistance={10} />
       <Earth />
       {tles.length > 0 && (
         <SatPoints
@@ -379,9 +416,18 @@ export default function SatelliteGlobe({
           onSelectSat={handleSelect}
           onPositionsReady={onCountUpdate}
           onTick={onTickUpdate}
+          positionsRef={positionsRef}
+          idsRef={idsRef}
         />
       )}
       <OrbitOverlay selectedRecord={selectedRecord} />
+      <CameraFollow
+        followMode={followMode}
+        selectedId={selectedId}
+        positionsRef={positionsRef}
+        idsRef={idsRef}
+        orbitControlsRef={orbitControlsRef}
+      />
     </Canvas>
   );
 }
