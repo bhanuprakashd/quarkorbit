@@ -50,3 +50,15 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
+
+export type ScaleLayer = 'launch' | 'orbital' | 'inner' | 'outer' | 'interstellar' | 'galactic';
+
+export interface ScaleConfig {
+  layer: ScaleLayer;
+  planetScale: number;
+  showAsteroids: boolean;
+  showKuiper: boolean;
+  showNearbyStars: boolean;
+  showGalaxy: boolean;
+  sunScale: number;
+}
