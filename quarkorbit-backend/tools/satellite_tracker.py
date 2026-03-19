@@ -24,11 +24,12 @@ CELESTRAK_BASE = "https://celestrak.org/SATCAT/elements.php"
 _cache: Optional[dict] = None
 _cached_at: float = 0.0
 _CACHE_TTL = 3600  # seconds
+_cache_lock = asyncio.Lock()
 
 
 def parse_tle_text(text: str, category: str) -> list[dict]:
     """Parse 3-line TLE format into list of satellite dicts."""
-    lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+    lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
     satellites = []
     i = 0
     while i + 2 < len(lines):
@@ -80,42 +81,51 @@ async def fetch_tles() -> dict:
     if _cache and (now - _cached_at) < _CACHE_TTL:
         return _cache
 
-    all_satellites: list[dict] = []
-    fetch_errors: list[str] = []
+    async with _cache_lock:
+        # Re-check after acquiring lock (another coroutine may have populated it)
+        now = time.time()
+        if _cache and (now - _cached_at) < _CACHE_TTL:
+            return _cache
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        tasks = [
-            client.get(CELESTRAK_BASE, params={"GROUP": cat, "FORMAT": "TLE"})
-            for cat in CATEGORIES
-        ]
-        responses = await asyncio.gather(*tasks, return_exceptions=True)
+        all_satellites: list[dict] = []
+        fetch_errors: list[str] = []
 
-    for cat, resp in zip(CATEGORIES, responses):
-        if isinstance(resp, Exception):
-            logger.warning("Celestrak fetch failed for %s: %s", cat, resp)
-            fetch_errors.append(cat)
-            continue
-        if resp.status_code != 200:
-            logger.warning("Celestrak %s returned %s", cat, resp.status_code)
-            fetch_errors.append(cat)
-            continue
-        sats = parse_tle_text(resp.text, cat)
-        all_satellites.extend(sats)
-        logger.info("Fetched %d satellites for category %s", len(sats), cat)
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            tasks = [
+                client.get(CELESTRAK_BASE, params={"GROUP": cat, "FORMAT": "TLE"})
+                for cat in CATEGORIES
+            ]
+            responses = await asyncio.gather(*tasks, return_exceptions=True)
 
-    if not all_satellites and _cache:
-        logger.warning("All Celestrak fetches failed; serving stale cache")
-        return _cache
+        for cat, resp in zip(CATEGORIES, responses):
+            if isinstance(resp, Exception):
+                logger.warning("Celestrak fetch failed for %s: %s", cat, resp)
+                fetch_errors.append(cat)
+                continue
+            if resp.status_code != 200:
+                logger.warning("Celestrak %s returned %s", cat, resp.status_code)
+                fetch_errors.append(cat)
+                continue
+            sats = parse_tle_text(resp.text, cat)
+            all_satellites.extend(sats)
+            logger.info("Fetched %d satellites for category %s", len(sats), cat)
 
-    if not all_satellites:
-        return {"error": "Celestrak unavailable and no cached data", "satellites": [], "count": 0}
+        if fetch_errors:
+            logger.warning("Failed to fetch Celestrak categories: %s", fetch_errors)
 
-    deduped = deduplicate_satellites(all_satellites)
-    result = {
-        "satellites": deduped,
-        "cached_at": datetime.now(timezone.utc).isoformat(),
-        "count": len(deduped),
-    }
-    _cache = result
-    _cached_at = time.time()
-    return result
+        if not all_satellites and _cache:
+            logger.warning("All Celestrak fetches failed; serving stale cache")
+            return _cache
+
+        if not all_satellites:
+            return {"error": "Celestrak unavailable and no cached data", "satellites": [], "count": 0}
+
+        deduped = deduplicate_satellites(all_satellites)
+        result = {
+            "satellites": deduped,
+            "cached_at": datetime.now(timezone.utc).isoformat(),
+            "count": len(deduped),
+        }
+        _cache = result
+        _cached_at = time.time()
+        return result
