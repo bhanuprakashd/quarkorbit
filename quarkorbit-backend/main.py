@@ -37,6 +37,7 @@ from tools.space_navigator import (
     porkchop_grid as nav_porkchop_grid,
     get_universe_bodies as nav_get_universe_bodies,
 )
+from tools.space_agencies import fetch_all_agencies
 
 logger = logging.getLogger(__name__)
 
@@ -940,6 +941,15 @@ async def nasa_image_library(
     except Exception as exc:
         logger.error("NASA Image Library fetch failed: %s", exc)
         raise HTTPException(status_code=503, detail="NASA Image Library unavailable")
+
+
+# ── World Space Intelligence ─────────────────────────────────────────
+
+@app.get("/api/space-agencies")
+async def get_space_agencies():
+    """World Space Intelligence Dashboard — all major agencies. Cached 1 hour."""
+    result = await fetch_all_agencies()
+    return result
 
 
 _sat_info_cache: dict[int, str] = {}  # norad_id -> description
