@@ -7,6 +7,10 @@ const TICK_MS = 10_000; // 10 seconds
 let records: SatelliteRecord[] = [];
 let tickTimer: ReturnType<typeof setInterval> | null = null;
 
+let workerSimTime: number | undefined = undefined;
+let workerSimRate = 1;
+let workerIntervalMs = TICK_MS;
+
 function tick(simTime?: number) {
   if (records.length === 0) return;
   const date = simTime ? new Date(simTime) : new Date();
@@ -34,13 +38,23 @@ self.onmessage = (event: MessageEvent) => {
       break;
     }
     case 'TICK': {
-      tick(event.data.simTime);
+      workerSimTime = event.data.simTime ?? workerSimTime;
+      tick(workerSimTime);
       break;
     }
     case 'SET_RATE': {
+      const { intervalMs, simTime: st, simRate: sr } = event.data;
+      workerIntervalMs = intervalMs;
+      workerSimRate = sr ?? 1;
+      workerSimTime = st;
       if (tickTimer) clearInterval(tickTimer);
-      tick(event.data.simTime);
-      tickTimer = setInterval(() => tick(), event.data.intervalMs);
+      tick(workerSimTime);
+      tickTimer = setInterval(() => {
+        if (workerSimTime !== undefined && workerSimRate > 0 && workerIntervalMs < 999_999_990) {
+          workerSimTime += workerSimRate * workerIntervalMs;
+        }
+        tick(workerSimTime);
+      }, workerIntervalMs);
       break;
     }
   }

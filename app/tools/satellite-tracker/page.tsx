@@ -122,7 +122,7 @@ function SatelliteTrackerContent() {
           observerLatLon.lat,
           observerLatLon.lon,
           0,
-          Date.now(),
+          currentSimTime(),
         );
         setPasses(result);
       } catch {

@@ -70,6 +70,10 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   const colorAttrRef = useRef<THREE.BufferAttribute>(null!);
   const workerRef = useRef<Worker | null>(null);
   const lastTickRef = useRef<number>(Date.now());
+  const simRateRef = useRef(simRate);
+  const simTimeRef = useRef(simTime);
+  useEffect(() => { simRateRef.current = simRate; }, [simRate]);
+  useEffect(() => { simTimeRef.current = simTime; }, [simTime]);
 
   const { colorsArray, count } = useMemo(() => {
     const n = tles.length;
@@ -98,6 +102,13 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
       worker.onmessage = (e) => {
         if (e.data.type === 'READY') {
           onPositionsReady(e.data.count);
+          const currentRate = simRateRef.current;
+          const initialIntervalMs = currentRate === 0 ? 999_999_999
+            : currentRate <= 10 ? 2_000
+            : currentRate === 60 ? 500
+            : currentRate === 600 ? 200
+            : 100;
+          worker.postMessage({ type: 'SET_RATE', intervalMs: initialIntervalMs, simTime: simTimeRef.current, simRate: currentRate });
         }
         if (e.data.type === 'POSITIONS') {
           positionsRef.current = e.data.positions;
@@ -164,7 +175,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
       : simRate === 60 ? 500
       : simRate === 600 ? 200
       : 100;
-    workerRef.current.postMessage({ type: 'SET_RATE', intervalMs, simTime });
+    workerRef.current.postMessage({ type: 'SET_RATE', intervalMs, simTime: simTimeRef.current, simRate });
   }, [simRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -243,7 +254,7 @@ function CameraFollow({
     }
     if (idx < 0) return;
     orbitControlsRef.current.target.lerp(
-      { x: pos[idx * 3], y: pos[idx * 3 + 1], z: pos[idx * 3 + 2] },
+      new THREE.Vector3(pos[idx * 3], pos[idx * 3 + 1], pos[idx * 3 + 2]),
       0.05,
     );
   });
