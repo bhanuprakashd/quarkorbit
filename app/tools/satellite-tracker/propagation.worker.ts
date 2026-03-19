@@ -18,27 +18,27 @@ function tick(simTime?: number) {
 self.onmessage = (event: MessageEvent) => {
   const { type, satellites, data } = event.data;
 
-  if (type === 'INIT') {
-    records = initSatelliteRecords(satellites as TLESatellite[]);
-    self.postMessage({ type: 'READY', count: records.length });
-    tick();
-    if (tickTimer) clearInterval(tickTimer);
-    tickTimer = setInterval(tick, TICK_MS);
-  }
-
-  if (type === 'STOP') {
-    if (tickTimer) clearInterval(tickTimer);
-    tickTimer = null;
-    records = [];
-  }
-
   switch (type) {
+    case 'INIT': {
+      records = initSatelliteRecords(satellites as TLESatellite[]);
+      self.postMessage({ type: 'READY', count: records.length });
+      tick();
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(tick, TICK_MS);
+      break;
+    }
+    case 'STOP': {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = null;
+      records = [];
+      break;
+    }
     case 'TICK': {
       tick(event.data.simTime);
       break;
     }
     case 'SET_RATE': {
-      clearInterval(tickTimer!);
+      if (tickTimer) clearInterval(tickTimer);
       tick(event.data.simTime);
       tickTimer = setInterval(() => tick(), event.data.intervalMs);
       break;
