@@ -1,0 +1,33 @@
+/// <reference lib="webworker" />
+// app/tools/satellite-tracker/propagation.worker.ts
+import { initSatelliteRecords, propagateAll, TLESatellite, SatelliteRecord } from './satelliteUtils';
+
+const TICK_MS = 10_000; // 10 seconds
+
+let records: SatelliteRecord[] = [];
+let tickTimer: ReturnType<typeof setInterval> | null = null;
+
+function tick() {
+  if (records.length === 0) return;
+  const positions = propagateAll(records, new Date());
+  const ids = new Int32Array(records.map(r => r.id));
+  self.postMessage({ type: 'POSITIONS', positions, ids }, [positions.buffer, ids.buffer]);
+}
+
+self.onmessage = (event: MessageEvent) => {
+  const { type, satellites } = event.data;
+
+  if (type === 'INIT') {
+    records = initSatelliteRecords(satellites as TLESatellite[]);
+    tick();
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(tick, TICK_MS);
+    self.postMessage({ type: 'READY', count: records.length });
+  }
+
+  if (type === 'STOP') {
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = null;
+    records = [];
+  }
+};
