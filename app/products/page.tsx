@@ -130,6 +130,7 @@ const products = [
     description: 'Orbital debris tracking and collision prediction using ML.',
     difficulty: 'Intermediate',
     color: '#10b981',
+    href: '/tools/debris-predictor',
   },
   {
     id: 'space3',
