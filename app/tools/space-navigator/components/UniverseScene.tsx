@@ -281,7 +281,7 @@ function SceneContent(props: UniverseSceneProps) {
   // Animate progress
   useFrame((_, delta) => {
     if (playing && spline) {
-      const baseSpeed = 1 / 60;
+      const baseSpeed = 1 / 120; // 120 seconds for full journey
       const next = Math.min(1, progress + delta * baseSpeed * props.speed);
       onProgressUpdate(next);
     }

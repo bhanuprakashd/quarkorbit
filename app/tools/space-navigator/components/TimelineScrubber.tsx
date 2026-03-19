@@ -12,7 +12,7 @@ interface TimelineScrubberProps {
 export default function TimelineScrubber({
   progress, playing, speed, onTogglePlay, onSeek, onSpeedChange,
 }: TimelineScrubberProps) {
-  const elapsed = Math.floor(progress * 60);
+  const elapsed = Math.floor(progress * 120);
   const minutes = Math.floor(elapsed / 60);
   const seconds = elapsed % 60;
   const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
@@ -46,7 +46,7 @@ export default function TimelineScrubber({
       />
 
       <span style={{ color: '#888', fontSize: '13px', minWidth: '70px' }}>
-        {timeStr} / 1:00
+        {timeStr} / 2:00
       </span>
 
       <div style={{ display: 'flex', gap: '4px' }}>
