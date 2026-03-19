@@ -163,6 +163,16 @@ const products = [
     color: '#1e90ff',
     href: '/tools/nasa-dashboard',
   },
+  {
+    id: 'space6',
+    category: 'Space Tech',
+    icon: <Globe size={24} />,
+    title: 'World Space Intelligence',
+    description: 'Live dashboard covering NASA, ESA, ISRO, CNSA, JAXA, CNES, and Roscosmos — news, missions, rockets, and satellites.',
+    difficulty: 'Beginner',
+    color: '#10b981',
+    href: '/tools/space-agencies',
+  },
 ];
 
 const categories = ['All', 'Aerospace', 'Astronomy', 'Cosmology', 'Quantum', 'Communications', 'Space Tech'];
