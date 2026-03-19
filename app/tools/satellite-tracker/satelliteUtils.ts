@@ -168,6 +168,64 @@ export function computeGroundTrack(
   return out.slice(0, valid * 3);
 }
 
+export interface PassEvent {
+  riseUtc: number;     // ms epoch
+  setUtc: number;      // ms epoch
+  maxElDeg: number;    // max elevation in degrees
+  durationMin: number; // duration in minutes
+}
+
+export function predictPasses(
+  satrec: satellite.SatRec,
+  observerLat: number,  // degrees
+  observerLon: number,  // degrees
+  observerAltKm: number,
+  fromTime: number,     // ms epoch
+  hoursAhead = 24,
+  stepSec = 60,
+  minElevationDeg = 5,
+): PassEvent[] {
+  const observerGd = {
+    latitude: satellite.degreesToRadians(observerLat),
+    longitude: satellite.degreesToRadians(observerLon),
+    height: observerAltKm,
+  };
+
+  const endTime = fromTime + hoursAhead * 3_600_000;
+  const stepMs = stepSec * 1000;
+  const passes: PassEvent[] = [];
+  let wasAbove = false;
+  let riseUtc = 0;
+  let currentMaxEl = 0;
+
+  for (let t = fromTime; t <= endTime && passes.length < 3; t += stepMs) {
+    const stepDate = new Date(t);
+    const result = satellite.propagate(satrec, stepDate);
+    if (!result || !result.position || typeof result.position === 'boolean') continue;
+    const posEcf = satellite.eciToEcf(result.position as satellite.EciVec3<number>, satellite.gstime(stepDate));
+    const { elevation } = satellite.ecfToLookAngles(observerGd, posEcf);
+    const elDeg = elevation * (180 / Math.PI);
+
+    if (!wasAbove && elDeg >= minElevationDeg) {
+      wasAbove = true;
+      riseUtc = t;
+      currentMaxEl = elDeg;
+    } else if (wasAbove && elDeg >= minElevationDeg) {
+      currentMaxEl = Math.max(currentMaxEl, elDeg);
+    } else if (wasAbove && elDeg < minElevationDeg) {
+      wasAbove = false;
+      passes.push({
+        riseUtc,
+        setUtc: t,
+        maxElDeg: currentMaxEl,
+        durationMin: (t - riseUtc) / 60_000,
+      });
+    }
+  }
+
+  return passes;
+}
+
 export function computeFootprintRing(
   geo: { lat: number; lon: number; altKm: number },
   segments = 64,
