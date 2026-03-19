@@ -1,46 +1,18 @@
-// quarkorbit/app/api/satellites/ai-info/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+
+const BACKEND_URL = process.env.BACKEND_URL ?? 'https://quarkorbit-backend-production.up.railway.app';
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, noradId } = await req.json() as {
-      name: string;
-      noradId: number;
-    };
-
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: true });
-
-    const model = process.env.OPENROUTER_MODEL ?? 'google/gemini-2.5-flash-lite-preview-09-2025';
-
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const { name, noradId } = await req.json() as { name: string; noradId: number };
+    const res = await fetch(`${BACKEND_URL}/api/satellites/ai-info`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://quarkorbit.in',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'user',
-            content: `In 2-3 sentences, describe what the satellite "${name}" (NORAD ID ${noradId}) does, who operates it, and one interesting fact. Be specific and concise. Do not start with "The satellite".`,
-          },
-        ],
-        max_tokens: 150,
-        temperature: 0.3,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, norad_id: noradId }),
     });
-
-    if (!res.ok) return NextResponse.json({ error: true });
-
-    const data = await res.json() as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const description = data.choices?.[0]?.message?.content ?? '';
-    return NextResponse.json({ description });
+    if (!res.ok) return NextResponse.json({ description: '' });
+    return NextResponse.json(await res.json());
   } catch {
-    return NextResponse.json({ error: true });
+    return NextResponse.json({ description: '' });
   }
 }
