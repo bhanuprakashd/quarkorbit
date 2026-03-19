@@ -5,13 +5,12 @@ Zero API keys required.
 """
 
 import asyncio
-import datetime
 import logging
 import os
 import time
 import httpx
 import requests
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -547,7 +546,7 @@ async def satellite_chat(request: SatelliteChatRequest):
     if request.satellite.next_passes:
         lines = []
         for p in request.satellite.next_passes:
-            rise = datetime.datetime.utcfromtimestamp(p.riseUtc / 1000).strftime("%H:%M UTC")
+            rise = datetime.utcfromtimestamp(p.riseUtc / 1000).strftime("%H:%M UTC")
             lines.append(f"  - Rise {rise}, max elevation {p.maxElDeg:.0f}°, duration {p.durationMin:.0f} min")
         passes_text = "\nNext passes (from observer location):\n" + "\n".join(lines)
 
