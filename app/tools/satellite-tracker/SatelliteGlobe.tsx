@@ -52,7 +52,7 @@ function Earth() {
 interface SatPointsProps {
   tles: TLESatellite[];
   filterCategory: string;
-  onSelectSat: (idx: number) => void;
+  onSelectSat: (noradId: number) => void;
   onPositionsReady: (count: number) => void;
   onTick: (secondsAgo: number) => void;
 }
@@ -62,6 +62,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   const colorAttrRef = useRef<THREE.BufferAttribute>(null!);
   const workerRef = useRef<Worker | null>(null);
   const positionsRef = useRef<Float32Array>(new Float32Array(0));
+  const idsRef = useRef<Int32Array>(new Int32Array(0));
   const lastTickRef = useRef<number>(Date.now());
 
   const { colorsArray, count } = useMemo(() => {
@@ -94,6 +95,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
         }
         if (e.data.type === 'POSITIONS') {
           positionsRef.current = e.data.positions;
+          idsRef.current = e.data.ids;
           lastTickRef.current = Date.now();
           if (pointsRef.current) {
             const attr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
@@ -124,6 +126,7 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
           if (cancelled) return;
           const pos = propagateAll(recs, new Date());
           positionsRef.current = pos;
+          idsRef.current = new Int32Array(recs.map(r => r.id));
           if (pointsRef.current) {
             const attr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
             attr.array = pos;
@@ -181,7 +184,9 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
       const d = pt.distanceTo(closest);
       if (d < bestDist) { bestDist = d; bestIdx = i; }
     }
-    if (bestIdx >= 0 && bestDist < 0.05) onSelectSat(bestIdx);
+    if (bestIdx >= 0 && bestDist < 0.05 && idsRef.current[bestIdx] !== undefined) {
+      onSelectSat(idsRef.current[bestIdx]);
+    }
   }, [onSelectSat]);
 
   if (count === 0) return null;
@@ -217,9 +222,9 @@ export default function SatelliteGlobe({
     recordsRef.current = initSatelliteRecords(tles);
   }, [tles]);
 
-  const handleSelect = useCallback((idx: number) => {
-    const sat = tles[idx];
-    const rec = recordsRef.current[idx];
+  const handleSelect = useCallback((noradId: number) => {
+    const sat = tles.find(t => t.id === noradId);
+    const rec = recordsRef.current.find(r => r.id === noradId);
     if (!sat || !rec) { onSelectSat(null, null); return; }
     onSelectSat(sat, satGeodetic(rec.satrec, new Date()));
   }, [tles, onSelectSat]);
