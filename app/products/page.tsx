@@ -152,6 +152,16 @@ const products = [
     color: '#10b981',
     href: '/tools/satellite-tracker',
   },
+  {
+    id: 'space5',
+    category: 'Space Tech',
+    icon: <Globe size={24} />,
+    title: 'NASA Dashboard',
+    description: 'AI-powered space analytics: asteroids, satellites, space weather, exoplanets, and Mars weather in one place.',
+    difficulty: 'Beginner',
+    color: '#1e90ff',
+    href: '/tools/nasa-dashboard',
+  },
 ];
 
 const categories = ['All', 'Aerospace', 'Astronomy', 'Cosmology', 'Quantum', 'Communications', 'Space Tech'];
