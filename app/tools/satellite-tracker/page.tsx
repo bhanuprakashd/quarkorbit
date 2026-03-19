@@ -75,6 +75,9 @@ function SatelliteTrackerContent() {
   const [copied, setCopied]                   = useState(false);
   const [followMode, setFollowMode]           = useState(false);
   const hasAutoSelected                       = useRef(false);
+  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
 
   // SimClock
   interface SimClock {
@@ -167,6 +170,8 @@ function SatelliteTrackerContent() {
 
   // Fetch AI description when selection changes
   useEffect(() => {
+    setChatMessages([]);
+    setChatInput('');
     if (!selected) { setAiDesc(null); return; }
     setAiDesc(null);
     setAiLoading(true);
@@ -262,6 +267,38 @@ function SatelliteTrackerContent() {
       setTimeout(() => setCopied(false), 2000);
     });
   }, [selected]);
+
+  const sendChatMessage = useCallback(async () => {
+    if (!chatInput.trim() || !selected || chatLoading) return;
+    const userMsg = { role: 'user' as const, content: chatInput.trim() };
+    const newMessages = [...chatMessages, userMsg];
+    setChatMessages(newMessages);
+    setChatInput('');
+    setChatLoading(true);
+    try {
+      const res = await fetch('/api/satellites/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          satellite: {
+            name: selected.sat.name,
+            norad_id: selected.sat.id,
+            altitude_km: selected.geo?.altKm ?? null,
+            lat: selected.geo?.lat ?? null,
+            lon: selected.geo?.lon ?? null,
+            next_passes: passes,
+          },
+          messages: newMessages,
+        }),
+      });
+      const data = await res.json() as { reply?: string };
+      setChatMessages(m => [...m, { role: 'assistant', content: data.reply ?? 'No response.' }]);
+    } catch {
+      setChatMessages(m => [...m, { role: 'assistant', content: 'Sorry, something went wrong.' }]);
+    } finally {
+      setChatLoading(false);
+    }
+  }, [chatInput, chatMessages, chatLoading, selected, passes]);
 
   const panelOpen = !!selected;
   const catColor = selected ? (CATEGORY_COLORS[selected.sat.category] ?? '#6b7280') : '#6b7280';
@@ -644,6 +681,68 @@ function SatelliteTrackerContent() {
                   {locationState === 'denied' && (
                     <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12, margin: 0 }}>Location access denied</p>
                   )}
+                </div>
+              </div>
+
+              {/* Chat */}
+              <div style={{ padding: '16px', borderBottom: '1px solid var(--border-color)' }}>
+                <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                  <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11, margin: '0 0 8px 0', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Ask about this satellite
+                  </p>
+                  {/* Message history */}
+                  <div style={{ maxHeight: 200, overflowY: 'auto', marginBottom: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {chatMessages.map((m, i) => (
+                      <div key={i} style={{
+                        alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                        background: m.role === 'user' ? 'rgba(99,102,241,0.3)' : 'rgba(255,255,255,0.08)',
+                        borderRadius: 10,
+                        padding: '6px 10px',
+                        fontSize: 12,
+                        color: '#fff',
+                        maxWidth: '90%',
+                        lineHeight: 1.4,
+                        wordBreak: 'break-word',
+                      }}>
+                        {m.content}
+                      </div>
+                    ))}
+                    {chatLoading && (
+                      <div style={{ alignSelf: 'flex-start', color: 'rgba(255,255,255,0.4)', fontSize: 12, padding: '4px 8px' }}>...</div>
+                    )}
+                  </div>
+                  {/* Input row */}
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input
+                      value={chatInput}
+                      onChange={e => setChatInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } }}
+                      placeholder="Ask anything..."
+                      style={{
+                        flex: 1,
+                        background: 'rgba(255,255,255,0.08)',
+                        border: '1px solid rgba(255,255,255,0.15)',
+                        borderRadius: 8,
+                        padding: '6px 10px',
+                        color: '#fff',
+                        fontSize: 12,
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      onClick={sendChatMessage}
+                      disabled={chatLoading || !chatInput.trim()}
+                      style={{
+                        background: chatLoading || !chatInput.trim() ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.5)',
+                        border: 'none',
+                        borderRadius: 8,
+                        padding: '6px 12px',
+                        color: '#fff',
+                        fontSize: 12,
+                        cursor: chatLoading || !chatInput.trim() ? 'not-allowed' : 'pointer',
+                      }}
+                    >Send</button>
+                  </div>
                 </div>
               </div>
 
