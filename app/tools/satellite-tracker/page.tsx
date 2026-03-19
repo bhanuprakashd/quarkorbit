@@ -57,14 +57,20 @@ export default function SatelliteTrackerPage() {
     return counts;
   }, [tles]);
 
-  const selectedPeriod = useMemo(() => {
+  const selectedRecord = useMemo(() => {
     if (!selected) return null;
     try {
       const rec = initSatelliteRecords([selected.sat]);
-      if (rec.length === 0) return null;
-      return Math.round(orbitalPeriodMin(rec[0].satrec));
+      return rec.length > 0 ? rec[0] : null;
     } catch { return null; }
   }, [selected]);
+
+  const selectedPeriod = useMemo(() => {
+    if (!selectedRecord) return null;
+    try {
+      return Math.round(orbitalPeriodMin(selectedRecord.satrec));
+    } catch { return null; }
+  }, [selectedRecord]);
 
   return (
     <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', background: 'var(--bg-primary)' }}>
@@ -210,6 +216,7 @@ export default function SatelliteTrackerPage() {
             onSelectSat={handleSelectSat}
             onCountUpdate={() => {}}
             onTickUpdate={setSecondsAgo}
+            selectedRecord={selectedRecord}
           />
         )}
       </div>

@@ -6,7 +6,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { Globe } from 'lucide-react';
-import { TLESatellite, CATEGORY_COLORS, SatelliteRecord, initSatelliteRecords, satGeodetic } from './satelliteUtils';
+import {
+  TLESatellite, CATEGORY_COLORS, SatelliteRecord,
+  initSatelliteRecords, satGeodetic,
+  computeOrbitPath, computeGroundTrack, computeFootprintRing,
+} from './satelliteUtils';
 
 // ── WebGL detection ──────────────────────────────────────────────────
 
@@ -202,6 +206,116 @@ function SatPoints({ tles, filterCategory, onSelectSat, onPositionsReady, onTick
   );
 }
 
+// ── OrbitOverlay ──────────────────────────────────────────────────────
+
+interface OrbitOverlayProps {
+  selectedRecord: SatelliteRecord | null;
+}
+
+function OrbitOverlay({ selectedRecord }: OrbitOverlayProps) {
+  const overlays = useMemo(() => {
+    if (!selectedRecord) return null;
+
+    const now = new Date();
+    const orbitPositions = computeOrbitPath(selectedRecord.satrec, now, 100, 30);
+    const trackPositions = computeGroundTrack(selectedRecord.satrec, now, 100, 30);
+
+    const geo = satGeodetic(selectedRecord.satrec, now);
+    const footPositions = geo ? computeFootprintRing(geo, 64) : new Float32Array(0);
+
+    // Fading colors: bright at current position, dim at end of orbit
+    const n = orbitPositions.length / 3;
+    const orbitColors = new Float32Array(n * 3);
+    const hex = CATEGORY_COLORS[selectedRecord.category] ?? '#6b7280';
+    const c = new THREE.Color(hex);
+    for (let i = 0; i < n; i++) {
+      const fade = 0.2 + (1 - i / Math.max(n - 1, 1)) * 0.8;
+      orbitColors[i * 3]     = c.r * fade;
+      orbitColors[i * 3 + 1] = c.g * fade;
+      orbitColors[i * 3 + 2] = c.b * fade;
+    }
+
+    // Close footprint ring + compute filled disc triangles
+    let closedFoot = footPositions;
+    let fillTriangles = new Float32Array(0);
+    if (footPositions.length > 0 && geo) {
+      closedFoot = new Float32Array(footPositions.length + 3);
+      closedFoot.set(footPositions);
+      closedFoot[footPositions.length]     = footPositions[0];
+      closedFoot[footPositions.length + 1] = footPositions[1];
+      closedFoot[footPositions.length + 2] = footPositions[2];
+
+      const latRad = (geo.lat * Math.PI) / 180;
+      const lonRad = (geo.lon * Math.PI) / 180;
+      const cx = Math.cos(latRad) * Math.cos(lonRad);
+      const cy = Math.sin(latRad);
+      const cz = -(Math.cos(latRad) * Math.sin(lonRad));
+      const segments = footPositions.length / 3;
+      fillTriangles = new Float32Array(segments * 9);
+      for (let i = 0; i < segments; i++) {
+        const j = (i + 1) % segments;
+        const base = i * 9;
+        fillTriangles[base]     = cx; fillTriangles[base + 1] = cy; fillTriangles[base + 2] = cz;
+        fillTriangles[base + 3] = footPositions[i * 3];
+        fillTriangles[base + 4] = footPositions[i * 3 + 1];
+        fillTriangles[base + 5] = footPositions[i * 3 + 2];
+        fillTriangles[base + 6] = footPositions[j * 3];
+        fillTriangles[base + 7] = footPositions[j * 3 + 1];
+        fillTriangles[base + 8] = footPositions[j * 3 + 2];
+      }
+    }
+
+    return { orbitPositions, orbitColors, trackPositions, closedFoot, fillTriangles, hex };
+  }, [selectedRecord]);
+
+  if (!overlays || !selectedRecord) return null;
+
+  const { orbitPositions, orbitColors, trackPositions, closedFoot, fillTriangles, hex } = overlays;
+
+  return (
+    <>
+      {/* Orbit ribbon at altitude */}
+      <line>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[orbitPositions, 3]} />
+          <bufferAttribute attach="attributes-color"    args={[orbitColors, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial vertexColors linewidth={1} />
+      </line>
+
+      {/* Ground track on Earth surface */}
+      {trackPositions.length > 0 && (
+        <line>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[trackPositions, 3]} />
+          </bufferGeometry>
+          <lineBasicMaterial color="#ffffff" transparent opacity={0.4} linewidth={1} />
+        </line>
+      )}
+
+      {/* Coverage footprint ring (outline) */}
+      {closedFoot.length > 0 && (
+        <line>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[closedFoot, 3]} />
+          </bufferGeometry>
+          <lineBasicMaterial color={hex} transparent opacity={0.6} linewidth={1} />
+        </line>
+      )}
+
+      {/* Coverage footprint fill (15% opacity disc) */}
+      {fillTriangles.length > 0 && (
+        <mesh>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[fillTriangles, 3]} />
+          </bufferGeometry>
+          <meshBasicMaterial color={hex} transparent opacity={0.15} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+    </>
+  );
+}
+
 // ── Main export ───────────────────────────────────────────────────────
 
 interface SatelliteGlobeProps {
@@ -210,10 +324,11 @@ interface SatelliteGlobeProps {
   onSelectSat: (sat: TLESatellite | null, geodetic: ReturnType<typeof satGeodetic>) => void;
   onCountUpdate: (count: number) => void;
   onTickUpdate: (secondsAgo: number) => void;
+  selectedRecord: SatelliteRecord | null;
 }
 
 export default function SatelliteGlobe({
-  tles, filterCategory, onSelectSat, onCountUpdate, onTickUpdate,
+  tles, filterCategory, onSelectSat, onCountUpdate, onTickUpdate, selectedRecord,
 }: SatelliteGlobeProps) {
   const [webglOk] = useState(() => typeof window === 'undefined' || isWebGLAvailable());
   const recordsRef = useRef<SatelliteRecord[]>([]);
@@ -258,6 +373,7 @@ export default function SatelliteGlobe({
           onTick={onTickUpdate}
         />
       )}
+      <OrbitOverlay selectedRecord={selectedRecord} />
     </Canvas>
   );
 }
