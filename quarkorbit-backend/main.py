@@ -5,9 +5,12 @@ Zero API keys required.
 """
 
 import asyncio
+import datetime
 import logging
+import os
 import time
 import httpx
+import requests
 from datetime import date, timedelta
 from typing import Optional
 
@@ -45,7 +48,7 @@ app.add_middleware(
         "http://localhost:3000",
     ],
     allow_credentials=True,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -440,6 +443,32 @@ class MissionChatRequest(BaseModel):
     session_id: str
 
 
+class SatelliteAIInfoRequest(BaseModel):
+    name: str
+    norad_id: int
+
+
+class PassEventData(BaseModel):
+    riseUtc: int
+    setUtc: int
+    maxElDeg: float
+    durationMin: float
+
+
+class SatelliteContext(BaseModel):
+    name: str
+    norad_id: int
+    altitude_km: Optional[float] = None
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    next_passes: list[PassEventData] = []
+
+
+class SatelliteChatRequest(BaseModel):
+    satellite: SatelliteContext
+    messages: list[dict]
+
+
 @app.post("/api/mission-planner/chat")
 async def mission_planner_chat(request: MissionChatRequest):
     if not request.messages:
@@ -465,3 +494,100 @@ async def get_satellite_tles():
     if "error" in result and not result.get("satellites"):
         raise HTTPException(status_code=503, detail=result["error"])
     return result
+
+
+@app.post("/api/satellites/ai-info")
+async def satellite_ai_info(request: SatelliteAIInfoRequest):
+    api_key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not api_key:
+        return {"description": ""}
+    try:
+        resp = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://quarkorbit.in",
+            },
+            json={
+                "model": "google/gemini-2.5-flash-lite-preview-09-2025",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": (
+                            f'In 2-3 sentences, describe what the satellite "{request.name}" '
+                            f"(NORAD ID {request.norad_id}) does, who operates it, and one "
+                            f"interesting fact. Be specific and concise. Do not start with "
+                            f'"The satellite".'
+                        ),
+                    }
+                ],
+                "max_tokens": 150,
+                "temperature": 0.3,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        description = data["choices"][0]["message"]["content"]
+        return {"description": description}
+    except Exception as exc:
+        logger.error("satellite ai-info error: %s", exc)
+        return {"description": ""}
+
+
+@app.post("/api/satellites/chat")
+async def satellite_chat(request: SatelliteChatRequest):
+    api_key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not api_key:
+        return {"reply": "AI service not configured."}
+
+    # Build satellite context for system prompt
+    passes_text = ""
+    if request.satellite.next_passes:
+        lines = []
+        for p in request.satellite.next_passes:
+            rise = datetime.datetime.utcfromtimestamp(p.riseUtc / 1000).strftime("%H:%M UTC")
+            lines.append(f"  - Rise {rise}, max elevation {p.maxElDeg:.0f}°, duration {p.durationMin:.0f} min")
+        passes_text = "\nNext passes (from observer location):\n" + "\n".join(lines)
+
+    position_text = ""
+    if request.satellite.lat is not None and request.satellite.lon is not None:
+        position_text = f"\nCurrent position: lat {request.satellite.lat:.1f}°, lon {request.satellite.lon:.1f}°"
+
+    altitude_text = ""
+    if request.satellite.altitude_km is not None:
+        altitude_text = f"\nCurrent altitude: {request.satellite.altitude_km:.1f} km"
+
+    system_prompt = (
+        f"You are a satellite expert assistant. Answer questions about the following satellite.\n\n"
+        f"Satellite: {request.satellite.name} (NORAD {request.satellite.norad_id})"
+        f"{altitude_text}{position_text}{passes_text}\n\n"
+        f"Answer concisely. Use the provided data when relevant to the question."
+    )
+
+    messages = [{"role": "system", "content": system_prompt}] + request.messages
+
+    try:
+        resp = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://quarkorbit.in",
+            },
+            json={
+                "model": "google/gemini-2.5-flash-lite-preview-09-2025",
+                "messages": messages,
+                "max_tokens": 400,
+                "temperature": 0.5,
+            },
+            timeout=20,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        reply = data["choices"][0]["message"]["content"]
+        return {"reply": reply}
+    except Exception as exc:
+        logger.error("satellite chat error: %s", exc)
+        return {"reply": "Sorry, I couldn't answer that. Please try again."}
