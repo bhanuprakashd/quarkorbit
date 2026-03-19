@@ -82,8 +82,10 @@ export default function SpaceNavigatorPage() {
         const recommended = routeCall.result.recommended || 0;
         const route = routes[recommended];
         if (route?.waypoints) {
+          console.log('Route loaded:', route.waypoints.length, 'waypoints');
           setActiveRoute(route);
           setProgress(0);
+          setPlaying(true); // auto-play animation
         }
       }
 

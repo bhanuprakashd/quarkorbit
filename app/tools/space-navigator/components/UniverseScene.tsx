@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo, useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
@@ -62,51 +62,7 @@ function StarField({ stars }: { stars: BodyInfo[] }) {
   );
 }
 
-function Spacecraft({
-  splineRef,
-  progressRef,
-}: {
-  splineRef: React.MutableRefObject<THREE.CatmullRomCurve3 | null>;
-  progressRef: React.MutableRefObject<number>;
-}) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const trailRef = useRef<THREE.BufferGeometry>(null);
-  const trailPositions = useRef<number[]>([]);
-
-  useFrame(() => {
-    if (!splineRef.current || !meshRef.current) return;
-    const t = Math.min(1, Math.max(0, progressRef.current));
-    const pos = splineRef.current.getPointAt(t);
-    meshRef.current.position.copy(pos);
-
-    const lookT = Math.min(1, t + 0.01);
-    const lookPos = splineRef.current.getPointAt(lookT);
-    meshRef.current.lookAt(lookPos);
-
-    trailPositions.current.push(pos.x, pos.y, pos.z);
-    if (trailPositions.current.length > 900) {
-      trailPositions.current = trailPositions.current.slice(-900);
-    }
-    if (trailRef.current) {
-      const arr = new Float32Array(trailPositions.current);
-      trailRef.current.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    }
-  });
-
-  return (
-    <>
-      <mesh ref={meshRef}>
-        <coneGeometry args={[0.015, 0.05, 8]} />
-        <meshStandardMaterial color="#00d4ff" emissive="#00d4ff" emissiveIntensity={0.5} />
-      </mesh>
-      <line>
-        <bufferGeometry ref={trailRef} />
-        <lineBasicMaterial color="#00d4ff" transparent opacity={0.4} />
-      </line>
-    </>
-  );
-}
-
+// ── Flight path: solid glowing line ────────────────────────────────
 function FlightPath({ waypoints }: { waypoints: Waypoint[] }) {
   const points = useMemo(
     () => waypoints.map((w) => new THREE.Vector3(w.x_au, w.z_au, w.y_au)),
@@ -114,45 +70,153 @@ function FlightPath({ waypoints }: { waypoints: Waypoint[] }) {
   );
   if (points.length < 2) return null;
   return (
-    <Line
-      points={points}
-      color="#ffffff"
-      lineWidth={1}
-      transparent
-      opacity={0.2}
-      dashed
-      dashScale={50}
-      dashSize={0.02}
-      gapSize={0.02}
-    />
+    <>
+      {/* Outer glow */}
+      <Line points={points} color="#00d4ff" lineWidth={3} transparent opacity={0.3} />
+      {/* Core line */}
+      <Line points={points} color="#ffffff" lineWidth={1.5} transparent opacity={0.8} />
+    </>
   );
 }
 
-function CameraFollow({
-  splineRef,
-  progressRef,
-  following,
-}: {
-  splineRef: React.MutableRefObject<THREE.CatmullRomCurve3 | null>;
-  progressRef: React.MutableRefObject<number>;
-  following: boolean;
-}) {
-  const { camera } = useThree();
+// ── Spacecraft with trail ──────────────────────────────────────────
+function Spacecraft({ spline, progress }: { spline: THREE.CatmullRomCurve3; progress: number }) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const glowRef = useRef<THREE.PointLight>(null);
 
   useFrame(() => {
-    if (!following || !splineRef.current) return;
-    const t = Math.min(1, Math.max(0, progressRef.current));
-    const pos = splineRef.current.getPointAt(t);
-    const lookT = Math.min(1, t + 0.02);
-    const lookPos = splineRef.current.getPointAt(lookT);
-    const dir = lookPos.clone().sub(pos).normalize();
-    const camPos = pos.clone().sub(dir.multiplyScalar(0.3)).add(new THREE.Vector3(0, 0.15, 0));
-    camera.position.lerp(camPos, 0.05);
+    if (!meshRef.current) return;
+    const t = Math.min(1, Math.max(0, progress));
+    const pos = spline.getPointAt(t);
+    meshRef.current.position.copy(pos);
+
+    // Look ahead
+    const lookT = Math.min(1, t + 0.01);
+    const lookPos = spline.getPointAt(lookT);
+    meshRef.current.lookAt(lookPos);
+
+    // Engine glow follows
+    if (glowRef.current) glowRef.current.position.copy(pos);
+  });
+
+  return (
+    <>
+      {/* Spacecraft cone */}
+      <mesh ref={meshRef}>
+        <coneGeometry args={[0.02, 0.06, 8]} />
+        <meshStandardMaterial color="#00d4ff" emissive="#00d4ff" emissiveIntensity={1} />
+      </mesh>
+      {/* Engine glow */}
+      <pointLight ref={glowRef} color="#00d4ff" intensity={2} distance={0.5} />
+    </>
+  );
+}
+
+// ── Trail behind spacecraft ────────────────────────────────────────
+function SpacecraftTrail({ spline, progress }: { spline: THREE.CatmullRomCurve3; progress: number }) {
+  const trailPoints = useMemo(() => {
+    if (progress <= 0) return [];
+    const count = Math.max(2, Math.floor(progress * 100));
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= count; i++) {
+      const t = (i / count) * progress;
+      pts.push(spline.getPointAt(Math.min(1, t)));
+    }
+    return pts;
+  }, [spline, Math.floor(progress * 50)]); // update every 2%
+
+  if (trailPoints.length < 2) return null;
+  return <Line points={trailPoints} color="#00d4ff" lineWidth={2} transparent opacity={0.6} />;
+}
+
+// ── Camera that frames the trajectory ──────────────────────────────
+function AutoFrameCamera({ spline, playing, progress }: {
+  spline: THREE.CatmullRomCurve3 | null;
+  playing: boolean;
+  progress: number;
+}) {
+  const { camera } = useThree();
+  const hasFramed = useRef(false);
+
+  useEffect(() => {
+    // Frame the trajectory when it first appears
+    if (spline && !hasFramed.current) {
+      const box = new THREE.Box3();
+      for (let i = 0; i <= 20; i++) {
+        box.expandByPoint(spline.getPointAt(i / 20));
+      }
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z);
+
+      camera.position.set(center.x, center.y + maxDim * 1.5, center.z + maxDim * 1.5);
+      camera.lookAt(center);
+      hasFramed.current = true;
+    }
+  }, [spline, camera]);
+
+  // Reset when new trajectory
+  useEffect(() => {
+    hasFramed.current = false;
+  }, [spline]);
+
+  // Follow spacecraft during playback
+  useFrame(() => {
+    if (!playing || !spline) return;
+    const t = Math.min(1, Math.max(0, progress));
+    const pos = spline.getPointAt(t);
+    const lookT = Math.min(1, t + 0.05);
+    const ahead = spline.getPointAt(lookT);
+    const dir = ahead.clone().sub(pos).normalize();
+
+    // Camera behind and above spacecraft
+    const camTarget = pos.clone()
+      .sub(dir.multiplyScalar(0.5))
+      .add(new THREE.Vector3(0, 0.3, 0));
+
+    camera.position.lerp(camTarget, 0.03);
     camera.lookAt(pos);
   });
 
   return null;
 }
+
+// ── Departure/Arrival markers ──────────────────────────────────────
+function EndpointMarkers({ waypoints }: { waypoints: Waypoint[] }) {
+  if (waypoints.length < 2) return null;
+  const start = waypoints[0];
+  const end = waypoints[waypoints.length - 1];
+
+  return (
+    <>
+      {/* Departure ring */}
+      <mesh position={[start.x_au, start.z_au, start.y_au]} rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.03, 0.05, 32]} />
+        <meshBasicMaterial color="#00ff88" side={THREE.DoubleSide} transparent opacity={0.8} />
+      </mesh>
+      <Html position={[start.x_au, start.z_au + 0.1, start.y_au]} style={{ pointerEvents: 'none' }}>
+        <div style={{ color: '#00ff88', fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          DEPARTURE
+        </div>
+      </Html>
+
+      {/* Arrival ring */}
+      <mesh position={[end.x_au, end.z_au, end.y_au]} rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.03, 0.05, 32]} />
+        <meshBasicMaterial color="#ff4444" side={THREE.DoubleSide} transparent opacity={0.8} />
+      </mesh>
+      <Html position={[end.x_au, end.z_au + 0.1, end.y_au]} style={{ pointerEvents: 'none' }}>
+        <div style={{ color: '#ff4444', fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          ARRIVAL
+        </div>
+      </Html>
+    </>
+  );
+}
+
+// ── Main Scene ─────────────────────────────────────────────────────
 
 interface UniverseSceneProps {
   bodies: BodyInfo[];
@@ -165,24 +229,23 @@ interface UniverseSceneProps {
 
 function SceneContent(props: UniverseSceneProps) {
   const { bodies, waypoints, progress, playing, onProgressUpdate } = props;
-  const splineRef = useRef<THREE.CatmullRomCurve3 | null>(null);
-  const progressRef = useRef(0);
-  progressRef.current = progress;
+  const [spline, setSpline] = useState<THREE.CatmullRomCurve3 | null>(null);
 
+  // Build spline from waypoints
   useEffect(() => {
     if (waypoints.length < 2) {
-      splineRef.current = null;
+      setSpline(null);
       return;
     }
     const points = waypoints.map((w) => new THREE.Vector3(w.x_au, w.z_au, w.y_au));
-    splineRef.current = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5);
+    setSpline(new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5));
   }, [waypoints]);
 
+  // Animate progress
   useFrame((_, delta) => {
-    if (playing && splineRef.current) {
+    if (playing && spline) {
       const baseSpeed = 1 / 60;
-      const next = Math.min(1, progressRef.current + delta * baseSpeed * props.speed);
-      progressRef.current = next;
+      const next = Math.min(1, progress + delta * baseSpeed * props.speed);
       onProgressUpdate(next);
     }
   });
@@ -193,18 +256,22 @@ function SceneContent(props: UniverseSceneProps) {
 
   return (
     <>
-      <ambientLight intensity={0.15} />
-      <pointLight position={[0, 0, 0]} intensity={2} color="#fff5e6" />
+      <ambientLight intensity={0.2} />
+      <pointLight position={[0, 0, 0]} intensity={3} color="#fff5e6" />
       <Stars radius={300} depth={100} count={50000} factor={4} fade speed={0.5} />
       <OrbitControls enablePan enableZoom enableRotate />
 
+      {/* Sun */}
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.05, 32, 32]} />
+        <sphereGeometry args={[0.06, 32, 32]} />
         <meshBasicMaterial color="#fff5e6" />
       </mesh>
+      <pointLight position={[0, 0, 0]} color="#fff5e6" intensity={1} distance={20} />
 
+      {/* Planets */}
       {planets.map((p) => <Planet key={p.name} body={p} />)}
 
+      {/* Moons */}
       {moons.map((m) => (
         <mesh key={m.name} position={[m.x, m.z, m.y]}>
           <sphereGeometry args={[0.008, 16, 16]} />
@@ -212,16 +279,25 @@ function SceneContent(props: UniverseSceneProps) {
         </mesh>
       ))}
 
+      {/* Stars */}
       {stars.length > 0 && <StarField stars={stars} />}
 
+      {/* Flight path line (always visible when route exists) */}
       {waypoints.length > 1 && <FlightPath waypoints={waypoints} />}
 
-      {waypoints.length > 1 && splineRef.current && (
+      {/* Departure/Arrival markers */}
+      {waypoints.length > 1 && <EndpointMarkers waypoints={waypoints} />}
+
+      {/* Spacecraft + trail (uses state, not ref — always renders when spline exists) */}
+      {spline && (
         <>
-          <Spacecraft splineRef={splineRef} progressRef={progressRef} />
-          <CameraFollow splineRef={splineRef} progressRef={progressRef} following={playing} />
+          <Spacecraft spline={spline} progress={progress} />
+          <SpacecraftTrail spline={spline} progress={progress} />
         </>
       )}
+
+      {/* Camera auto-framing */}
+      <AutoFrameCamera spline={spline} playing={playing} progress={progress} />
     </>
   );
 }
