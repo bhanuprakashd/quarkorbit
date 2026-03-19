@@ -141,6 +141,16 @@ const products = [
     color: '#10b981',
     href: '/tools/mission-planner',
   },
+  {
+    id: 'space4',
+    category: 'Space Tech',
+    icon: <Satellite size={24} />,
+    title: 'Satellite Tracker',
+    description: 'Real-time 3D satellite tracking',
+    difficulty: 'Beginner',
+    color: '#10b981',
+    href: '/tools/satellite-tracker',
+  },
 ];
 
 const categories = ['All', 'Aerospace', 'Astronomy', 'Cosmology', 'Quantum', 'Communications', 'Space Tech'];
