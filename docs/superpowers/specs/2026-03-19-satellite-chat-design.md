@@ -19,7 +19,7 @@
 
 **Response:**
 ```json
-{ "summary": "The International Space Station is a..." }
+{ "description": "The International Space Station is a..." }
 ```
 
 System prompt: `"You are a satellite expert. Given a satellite name and NORAD ID, write 2-3 sentences describing what it is, who operates it, and one interesting fact. Be concise and factual."`
@@ -28,7 +28,7 @@ User message: `"Satellite: {name} (NORAD {norad_id})"`
 
 Model: `google/gemini-2.5-flash-lite-preview-09-2025` via OpenRouter.
 
-Error: return `{ "summary": "" }` on any failure (frontend handles empty gracefully).
+Error: return `{ "description": "" }` on any failure (frontend handles empty gracefully).
 
 ---
 
@@ -112,6 +112,8 @@ const [chatInput, setChatInput] = useState('');
 const [chatLoading, setChatLoading] = useState(false);
 ```
 
+Note: `page.tsx` uses `selected: { sat, geo, record } | null` as the selection state. `selected.sat` has `id` (int) and `name` (string). `selected.geo` has `altKm`, `lat`, `lon`. The `sendChatMessage` handler must reference these correctly.
+
 ### Reset on satellite change
 
 In the `useEffect` (or handler) that fires when `selectedSat` changes:
@@ -136,11 +138,11 @@ async function sendChatMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         satellite: {
-          name: selectedSat.name,
-          norad_id: selectedSat.id,
-          altitude_km: selectedSat.altKm ?? null,
-          lat: selectedSat.lat ?? null,
-          lon: selectedSat.lon ?? null,
+          name: selected.sat.name,
+          norad_id: selected.sat.id,
+          altitude_km: selected.geo?.altKm ?? null,
+          lat: selected.geo?.lat ?? null,
+          lon: selected.geo?.lon ?? null,
           next_passes: passes,
         },
         messages: newMessages,
@@ -242,7 +244,15 @@ Added below the pass predictions section:
 
 ---
 
-## 6. Out of Scope
+## 6. Deployment Notes
+
+- `OPENROUTER_API_KEY` must be set in the **Railway backend** environment (not just Vercel). The backend's two new endpoints call OpenRouter directly.
+- `OPENROUTER_MODEL` env var is not used here — model is hardcoded to `google/gemini-2.5-flash-lite-preview-09-2025` for these endpoints.
+- `main.py` CORS must allow `POST` methods: change `allow_methods=["GET"]` to `allow_methods=["GET", "POST"]`.
+
+---
+
+## 7. Out of Scope
 
 - Streaming responses
 - Persisting chat history across sessions
