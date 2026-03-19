@@ -81,7 +81,7 @@ When a satellite is selected, three overlays render on the live globe simultaneo
 
 **Implementation:**
 - Uses OpenRouter via standard `fetch` to `https://openrouter.ai/api/v1/chat/completions` (OpenAI-compatible endpoint — no extra SDK needed)
-- Model: `anthropic/claude-haiku-4-5-20251022` (OpenRouter model string)
+- Model: read from `OPENROUTER_MODEL` env var (default: `google/gemini-2.5-flash-lite-preview-09-2025`) — same pattern as mission planner
 - Auth header: `Authorization: Bearer ${process.env.OPENROUTER_API_KEY}`
 - Prompt: `"In 2-3 sentences, describe what the satellite {name} (NORAD {noradId}) does, who operates it, and one interesting fact. Be specific and concise. Do not start with 'The satellite'."`
 - Non-streaming for simplicity: fetch full response, return `{ description: string }` JSON
