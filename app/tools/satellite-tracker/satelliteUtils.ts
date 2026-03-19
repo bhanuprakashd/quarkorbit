@@ -104,7 +104,7 @@ export function satGeodetic(satrec: satellite.SatRec, date: Date) {
   return {
     lat: satellite.degreesLat(geo.latitude),
     lon: satellite.degreesLong(geo.longitude),
-    altKm: distKm - R_EARTH_KM,
+    altKm: geo.height,
     speedKmS: Math.round(speedKmS * 10) / 10,
   };
 }
