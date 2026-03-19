@@ -52,4 +52,13 @@ describe('computeFootprintRing', () => {
       expect(mag).toBeCloseTo(1.0, 3);
     }
   });
+
+  it('ring at north pole is non-degenerate (all points distinct)', () => {
+    const ring = computeFootprintRing({ lat: 90, lon: 0, altKm: 420 }, 8);
+    expect(ring.length).toBe(24);
+    // Check that not all points are the same (degenerate ring collapses to a point)
+    const firstX = ring[0];
+    const allSame = Array.from({ length: 8 }, (_, i) => ring[i * 3]).every(x => Math.abs(x - firstX) < 0.001);
+    expect(allSame).toBe(false);
+  });
 });

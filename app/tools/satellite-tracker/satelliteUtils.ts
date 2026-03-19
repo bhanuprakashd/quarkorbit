@@ -184,14 +184,15 @@ export function computeFootprintRing(
     const len = Math.sqrt(dy * dy + dx * dx);
     ux = dy / len; uy = -dx / len; uz = 0;
   } else {
-    const len = Math.sqrt(dz * dz + dy * dy);
-    ux = 0; uy = dz / len; uz = -dy / len;
+    // Near pole — use X-axis (1,0,0) as reference, perpendicular to (0,0,±1)
+    ux = 1; uy = 0; uz = 0;
   }
   const vx = dy * uz - dz * uy;
   const vy = dz * ux - dx * uz;
   const vz = dx * uy - dy * ux;
 
-  const theta = Math.acos(R_EARTH_KM / (R_EARTH_KM + geo.altKm));
+  const safeAlt = Math.max(geo.altKm, 0);
+  const theta = Math.acos(R_EARTH_KM / (R_EARTH_KM + safeAlt));
   const cosT = Math.cos(theta);
   const sinT = Math.sin(theta);
 
