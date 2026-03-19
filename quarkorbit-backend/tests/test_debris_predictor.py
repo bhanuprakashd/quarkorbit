@@ -118,14 +118,18 @@ def test_fetch_debris_returns_debris_and_summary():
     assert "summary" in result
     assert isinstance(result["debris"], list)
 
-def test_fetch_debris_missing_api_key_returns_error():
+def test_fetch_debris_missing_api_key_returns_mock():
     import tools.debris_predictor as dp
     dp._cache["data"] = None
     dp._cache["expires"] = 0.0
     with patch.dict("os.environ", {}, clear=True):
         result = fetch_debris()
-    assert result["debris"] == []
-    assert "error" in result
+    assert "debris" in result
+    assert "summary" in result
+    assert len(result["debris"]) > 0
+    # All mock objects have computed trajectories (20 points each)
+    for obj in result["debris"]:
+        assert len(obj["trajectory"]) == 20
 
 def test_fetch_debris_uses_cache_on_second_call():
     import tools.debris_predictor as dp

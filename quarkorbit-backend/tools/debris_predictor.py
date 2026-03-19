@@ -20,19 +20,25 @@ _cache: dict = {"data": None, "expires": 0.0}
 
 NASA_NEOWS_URL = "https://api.nasa.gov/neo/rest/v1/feed"
 
+EARTH_X_AU = 1.0  # Earth's position in the heliocentric scene (x-axis, AU)
 
-def compute_trajectory(neo_id: str, miss_distance_au: float, inclination: float = 0.0) -> list:
-    """Compute 20 AU-scale trajectory points for a NEO approaching Earth (origin)."""
+
+def compute_trajectory(
+    neo_id: str, miss_distance_au: float, inclination: float = 0.0
+) -> list:
+    """Compute 20 AU-scale trajectory points for a NEO approaching Earth.
+    Points are offset so Earth (at 1 AU on x-axis) is the closest-approach target."""
     angle = (hash(neo_id) % 360) * math.pi / 180
     inc = math.radians(inclination * 0.1)
 
+    # Approach vector relative to Earth, then offset to Earth's heliocentric position
     start = [
-        miss_distance_au * 3 * math.cos(angle),
+        EARTH_X_AU + miss_distance_au * 3 * math.cos(angle),
         miss_distance_au * 3 * math.sin(angle),
         miss_distance_au * math.sin(inc),
     ]
     end = [
-        -miss_distance_au * math.cos(angle),
+        EARTH_X_AU - miss_distance_au * math.cos(angle),
         -miss_distance_au * math.sin(angle),
         0.0,
     ]
@@ -54,6 +60,81 @@ def compute_risk_score(diameter_m: float, miss_distance_km: float) -> int:
     return min(100, int(size_score + proximity_score))
 
 
+# Mock debris data for demo when NASA API key is not set
+MOCK_DEBRIS = [
+    {
+        "id": "101955",
+        "name": "Bennu",
+        "diameter_m": 490,
+        "velocity_km_s": 6.9,
+        "distance_au": 0.003,
+        "miss_distance_km": 180000,
+        "impact_probability": 0.00027,
+        "risk_score": 54,
+        "close_approach_date": "2135-09-24",
+        "orbit_class": "Apollo",
+        "h_mag": 20.19,
+        "trajectory": compute_trajectory("101955", 0.003),
+    },
+    {
+        "id": "99942",
+        "name": "Apophis",
+        "diameter_m": 370,
+        "velocity_km_s": 7.4,
+        "distance_au": 0.00046,
+        "miss_distance_km": 31000,
+        "impact_probability": 0.0000037,
+        "risk_score": 62,
+        "close_approach_date": "2029-04-13",
+        "orbit_class": "Aten",
+        "h_mag": 19.7,
+        "trajectory": compute_trajectory("99942", 0.00046),
+    },
+    {
+        "id": "2001 WN2",
+        "name": "2001 WN2",
+        "diameter_m": 260,
+        "velocity_km_s": 8.9,
+        "distance_au": 0.0012,
+        "miss_distance_km": 89000,
+        "impact_probability": 0.000089,
+        "risk_score": 41,
+        "close_approach_date": "2026-11-20",
+        "orbit_class": "Apollo",
+        "h_mag": 21.1,
+        "trajectory": compute_trajectory("2001 WN2", 0.0012),
+    },
+    {
+        "id": "2023 DZ2",
+        "name": "2023 DZ2",
+        "diameter_m": 140,
+        "velocity_km_s": 8.5,
+        "distance_au": 0.00031,
+        "miss_distance_km": 175000,
+        "impact_probability": 0.00012,
+        "risk_score": 38,
+        "close_approach_date": "2026-03-25",
+        "orbit_class": "Apollo",
+        "h_mag": 23.4,
+        "trajectory": compute_trajectory("2023 DZ2", 0.00031),
+    },
+    {
+        "id": "2024 AB1",
+        "name": "2024 AB1",
+        "diameter_m": 89,
+        "velocity_km_s": 11.2,
+        "distance_au": 0.00012,
+        "miss_distance_km": 45000,
+        "impact_probability": 0.00034,
+        "risk_score": 45,
+        "close_approach_date": "2026-01-12",
+        "orbit_class": "Aten",
+        "h_mag": 24.8,
+        "trajectory": compute_trajectory("2024 AB1", 0.00012),
+    },
+]
+
+
 def transform_neo(neo: dict) -> Optional[dict]:
     """Transform a NASA NeoWs NEO object to the frontend DebrisObject schema.
     Returns None if the NEO lacks required orbital data."""
@@ -63,7 +144,9 @@ def transform_neo(neo: dict) -> Optional[dict]:
     try:
         approach = neo["close_approach_data"][0]
         diam = neo["estimated_diameter"]["meters"]
-        diameter_m = (diam["estimated_diameter_min"] + diam["estimated_diameter_max"]) / 2
+        diameter_m = (
+            diam["estimated_diameter_min"] + diam["estimated_diameter_max"]
+        ) / 2
         miss_km = float(approach["miss_distance"]["kilometers"])
         miss_au = float(approach["miss_distance"]["astronomical"])
         velocity = float(approach["relative_velocity"]["kilometers_per_second"])
@@ -76,7 +159,9 @@ def transform_neo(neo: dict) -> Optional[dict]:
             "velocity_km_s": round(velocity, 3),
             "miss_distance_km": round(miss_km, 1),
             "distance_au": round(miss_au, 6),
-            "impact_probability": 0.001 if neo.get("is_potentially_hazardous_asteroid") else 0.0001,
+            "impact_probability": 0.001
+            if neo.get("is_potentially_hazardous_asteroid")
+            else 0.0001,
             "risk_score": compute_risk_score(diameter_m, miss_km),
             "close_approach_date": approach["close_approach_date"],
             "orbit_class": neo["orbital_data"]["orbit_class"]["orbit_class_type"],
@@ -90,17 +175,31 @@ def transform_neo(neo: dict) -> Optional[dict]:
 
 def fetch_debris() -> dict:
     """Fetch NEO close-approach data from NASA NeoWs. Cached for 1 hour."""
-    now = time.time()
-    if _cache["data"] is not None and now < _cache["expires"]:
-        return _cache["data"]
+    global _cache
 
     api_key = os.environ.get("NASA_API_KEY", "")
     if not api_key:
-        return {
-            "debris": [],
-            "summary": {"total_objects": 0, "high_risk": 0, "medium_risk": 0, "low_risk": 0, "next_close_approach": ""},
-            "error": "NASA_API_KEY not configured",
+        now = time.time()
+        if _cache.get("data") is not None and now < _cache.get("expires", 0):
+            return _cache["data"]
+        debris = MOCK_DEBRIS
+        result = {
+            "debris": debris,
+            "summary": {
+                "total_objects": len(debris),
+                "high_risk": sum(1 for d in debris if d["risk_score"] > 50),
+                "medium_risk": sum(1 for d in debris if 30 < d["risk_score"] <= 50),
+                "low_risk": sum(1 for d in debris if d["risk_score"] <= 30),
+                "next_close_approach": "2026-01-12",
+            },
         }
+        _cache["data"] = result
+        _cache["expires"] = now + _CACHE_TTL
+        return result
+
+    now = time.time()
+    if _cache.get("data") is not None and now < _cache.get("expires", 0):
+        return _cache["data"]
 
     start = date.today()
     end = start + timedelta(days=7)
@@ -121,7 +220,13 @@ def fetch_debris() -> dict:
         logger.error("NASA NeoWs fetch failed: %s", exc)
         return {
             "debris": [],
-            "summary": {"total_objects": 0, "high_risk": 0, "medium_risk": 0, "low_risk": 0, "next_close_approach": ""},
+            "summary": {
+                "total_objects": 0,
+                "high_risk": 0,
+                "medium_risk": 0,
+                "low_risk": 0,
+                "next_close_approach": "",
+            },
             "error": str(exc),
         }
 
