@@ -49,11 +49,15 @@ function OrbitRing({ points, color = '#ffffff', opacity = 0.3, lineWidth = 1 }: 
 }
 
 function SpacecraftDot({ arc, t }: { arc: THREE.Vector3[]; t: number }) {
-  const idx = Math.min(Math.floor(t * (arc.length - 1)), arc.length - 1);
-  const pos = arc[idx];
+  if (arc.length === 0) return null;
+  const frac = Math.max(0, Math.min(1, t)) * (arc.length - 1);
+  const lo = Math.floor(frac);
+  const hi = Math.min(lo + 1, arc.length - 1);
+  const alpha = frac - lo;
+  const pos = new THREE.Vector3().lerpVectors(arc[lo], arc[hi], alpha);
   return (
     <Html position={pos} center style={{ pointerEvents: 'none', userSelect: 'none' }}>
-      <span style={{ fontSize: '20px', filter: 'drop-shadow(0 0 6px #00ff88)' }}>🚀</span>
+      <span style={{ fontSize: '20px', filter: 'drop-shadow(0 0 8px #00ff88) drop-shadow(0 0 16px #00ff88)' }}>🚀</span>
     </Html>
   );
 }
@@ -133,6 +137,19 @@ function Planet({
   
   return (
     <group>
+      {(isDeparture || isArrival) && (
+        <mesh position={position}>
+          <sphereGeometry args={[planetSize * 2.5, 16, 16]} />
+          <meshStandardMaterial
+            color={color}
+            emissive={color}
+            emissiveIntensity={1.0}
+            transparent
+            opacity={0.07}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       <mesh position={position}>
         <sphereGeometry args={[planetSize, 32, 32]} />
         <meshStandardMaterial
@@ -425,7 +442,11 @@ function SolarScene({
 
       {arc && arc.length > 1 && (
         <>
-          <Line points={arc} color="#00ff88" lineWidth={3} />
+          {/* Glow layer */}
+          <Line points={arc} color="#00ff88" lineWidth={10} transparent opacity={0.08} />
+          <Line points={arc} color="#00ff88" lineWidth={5} transparent opacity={0.15} />
+          {/* Main arc */}
+          <Line points={arc} color="#00ff88" lineWidth={2.5} />
           <SpacecraftDot arc={arc} t={t} />
         </>
       )}

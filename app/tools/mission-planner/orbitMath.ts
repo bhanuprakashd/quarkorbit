@@ -231,58 +231,74 @@ export function getAllPlanetPositionsAtDate(dateStr: string): PlanetPosition[] {
   })).filter(p => p.position.length() > 0);
 }
 
-// ── Solar transfer arc - Simple elliptical interpolation ─────────────────
-// This creates a smooth arc between two planetary positions
-
+// ── Solar transfer arc — proper Keplerian ellipse ─────────────────────────
+// Computes the Hohmann-approximated transfer arc between two positions.
+// Arc lies in the orbital plane (r1 × r2), curves around the Sun (origin).
+// Inputs are in Three.js coordinate space (already converted via ecTuple).
 export function solarArc(
   r1_au: [number, number, number],
   r2_au: [number, number, number],
-  nPoints = 120,
+  nPoints = 180,
 ): THREE.Vector3[] {
   const r1 = new THREE.Vector3(...r1_au);
   const r2 = new THREE.Vector3(...r2_au);
   const r1m = r1.length();
   const r2m = r2.length();
 
-  // Validate inputs
   if (r1m < 1e-6 || r2m < 1e-6 || r1m > 100 || r2m > 100) {
-    // Invalid - return straight line fallback
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= nPoints; i++) {
-      pts.push(new THREE.Vector3().lerpVectors(r1, r2, i / nPoints));
-    }
-    return pts;
+    return [r1.clone(), r2.clone()];
   }
 
-  // Simple elliptical transfer using interpolation with height variation
-  const pts: THREE.Vector3[] = [];
-  
-  for (let i = 0; i <= nPoints; i++) {
-    const t = i / nPoints;
-    
-    // Use smoothstep for more natural curve
-    const smoothT = t * t * (3 - 2 * t);
-    
-    // Base interpolation
-    const basePos = new THREE.Vector3().lerpVectors(r1, r2, smoothT);
-    
-    // Add arc height - maximum at midpoint
-    const arcHeight = Math.sin(t * Math.PI) * 0.5;
-    const midpointDist = (r1m + r2m) / 2;
-    const arcScale = midpointDist * 0.15;
-    
-    // Calculate perpendicular direction for arc
-    const toR2 = r2.clone().sub(r1).normalize();
-    const up = new THREE.Vector3(0, 1, 0);
-    const perp = new THREE.Vector3().crossVectors(toR2, up).normalize();
-    if (perp.length() < 0.1) {
-      perp.set(1, 0, 0);
-    }
-    
-    basePos.addScaledVector(perp, arcHeight * arcScale);
-    pts.push(basePos);
+  // Orbital plane normal
+  const normal = new THREE.Vector3().crossVectors(r1, r2);
+  if (normal.length() < 1e-8) {
+    // Degenerate (opposition/conjunction): perturb with a small Y offset
+    const aux = Math.abs(r1.y / r1m) < 0.9
+      ? new THREE.Vector3(0, 1, 0)
+      : new THREE.Vector3(1, 0, 0);
+    normal.crossVectors(r1, aux);
   }
-  
+  normal.normalize();
+
+  const isOutbound = r1m <= r2m;
+
+  // Periapsis direction = direction of the inner planet
+  const xAxis = isOutbound ? r1.clone().normalize() : r2.clone().normalize();
+  const yAxis = new THREE.Vector3().crossVectors(normal, xAxis).normalize();
+
+  // Transfer ellipse (Hohmann): a = (r1m+r2m)/2, e = |r2m-r1m|/(r1m+r2m)
+  const a = (r1m + r2m) / 2;
+  const e = Math.abs(r2m - r1m) / (r1m + r2m);
+  const p = a * (1 - e * e);
+
+  // True anomalies
+  // outbound: depart from periapsis (nu1=0), arrive near apoapsis
+  // inbound:  depart from apoapsis (nu1=π), arrive near periapsis
+  const nu1 = isOutbound ? 0 : Math.PI;
+
+  // nu2 from r2m: r = p/(1 + e*cos(nu))
+  const cosNu2 = e < 1e-6 ? 1.0 : Math.max(-1, Math.min(1, (p / r2m - 1) / e));
+  let nu2 = Math.acos(cosNu2); // [0, π]
+
+  if (isOutbound) {
+    // Check which half-plane r2 is in
+    const r2_y = r2.dot(yAxis);
+    if (r2_y < 0) nu2 = 2 * Math.PI - nu2; // long-way transfer
+  }
+  // For inbound: nu decreases from π to nu2 (nu2 < π), which is correct as-is
+
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= nPoints; i++) {
+    const nu = nu1 + (i / nPoints) * (nu2 - nu1);
+    const r = p / (1 + e * Math.cos(nu));
+    const x = r * Math.cos(nu);
+    const y = r * Math.sin(nu);
+    pts.push(new THREE.Vector3(
+      xAxis.x * x + yAxis.x * y,
+      xAxis.y * x + yAxis.y * y,
+      xAxis.z * x + yAxis.z * y,
+    ));
+  }
   return pts;
 }
 
