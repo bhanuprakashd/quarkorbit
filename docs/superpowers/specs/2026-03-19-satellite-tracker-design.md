@@ -91,7 +91,11 @@ Add `satellite_tracker` router alongside existing routes.
 
 ### Satellites
 - Single `Points` geometry — all satellites in one draw call
-- `Float32BufferAttribute` for positions (ECEF → Three.js: swap Y/Z, normalize by Earth radius + altitude)
+- `Float32BufferAttribute` for positions — coordinate pipeline:
+  1. `satellite.propagate(satrec, date)` → ECI position (km)
+  2. `satellite.eciToEcf(eciPos, satellite.gstime(date))` → ECEF (km)
+  3. Scale by `(R_earth + alt_km) / R_earth`, then remap to Three.js Y-up:
+     `{ x: ecef.x, y: ecef.z, z: -ecef.y }` (normalized to radius 1 = Earth surface)
 - Color by category (encoded in a second `Float32BufferAttribute`):
   - Stations (ISS, CSS): `#ffffff` white, size 4px
   - Starlink: `#f97316` orange
@@ -102,7 +106,7 @@ Add `satellite_tracker` router alongside existing routes.
 
 ### Interaction
 - `OrbitControls` (rotate, zoom, pan)
-- Click → raycast against per-satellite invisible sphere proxies (Points raycasting unreliable for small points)
+- Click → `Raycaster` against the `Points` object directly using `raycaster.params.Points.threshold` (avoids 20k invisible meshes which would kill draw call count). On click, find closest point in the `Float32Array` to the ray, look up satellite by index.
 - Selected satellite info shown in sidebar card
 
 ---
@@ -114,9 +118,13 @@ Main thread → worker: { type: 'INIT', satellites: TLE[] }
 Worker → main thread every 10s: { type: 'POSITIONS', positions: Float32Array, ids: Int32Array }
 ```
 
+- Instantiated via `new Worker(new URL('./propagation.worker.ts', import.meta.url))` — required by Webpack 5 in Next.js for correct bundling
+- `next.config.js` must keep Webpack (not Turbopack) for dev: run `next dev` not `next dev --turbopack`
 - Imports `satellite.js` inside worker scope
-- On each tick: `satrec = twoline2satrec(line1, line2)` → `propagate(satrec, date)` → ECI → ECEF → xyz
-- Posts `Float32Array` (x,y,z × N) — no object allocation per satellite
+- Pre-computes `satrec` for all TLEs on `INIT` (only once)
+- On each tick: `propagate(satrec, date)` → ECI → `eciToEcf(pos, gstime(date))` → ECEF → scale by `(R_earth + alt_km) / R_earth` → Three.js `{x: ecef.x, y: ecef.z, z: -ecef.y}`
+- If `propagate()` returns `false` or `position === false` (decayed TLE): write `(0,0,0)` for that index — the point collapses to Earth's core and is invisible
+- Posts `Float32Array` (x,y,z × N) — no object allocation per satellite per tick
 - Main thread swaps `geometry.attributes.position.array` in place and sets `needsUpdate = true`
 
 ---
@@ -160,12 +168,14 @@ satellite.js   (SGP4 propagation, ~50KB)
 ## Celestrak TLE Endpoints
 
 ```
-https://celestrak.org/SATCAT/TLE/?GROUP=stations&FORMAT=TLE
-https://celestrak.org/SATCAT/TLE/?GROUP=starlink&FORMAT=TLE
-https://celestrak.org/SATCAT/TLE/?GROUP=weather&FORMAT=TLE
-https://celestrak.org/SATCAT/TLE/?GROUP=gps-ops&FORMAT=TLE
-https://celestrak.org/SATCAT/TLE/?GROUP=active&FORMAT=TLE
+https://celestrak.org/SATCAT/elements.php?GROUP=stations&FORMAT=TLE
+https://celestrak.org/SATCAT/elements.php?GROUP=starlink&FORMAT=TLE
+https://celestrak.org/SATCAT/elements.php?GROUP=weather&FORMAT=TLE
+https://celestrak.org/SATCAT/elements.php?GROUP=gps-ops&FORMAT=TLE
+https://celestrak.org/SATCAT/elements.php?GROUP=active&FORMAT=TLE
 ```
+
+The `active` group is a superset of all others. Backend deduplicates by NORAD ID after merging, keeping the most specific category tag (e.g. `stations` beats `active` for ISS).
 
 ---
 
