@@ -108,7 +108,7 @@ export default function NASADashboard() {
       content: text
     };
     setMessages(prev => [...prev, userMsg]);
-    if (!overrideText) setInput('');
+    setInput('');
     setLoading(true);
 
     try {
@@ -118,7 +118,11 @@ export default function NASADashboard() {
         body: JSON.stringify({ message: text, history: messages })
       });
       const data = await res.json();
-      
+
+      if (!res.ok || !data.response) {
+        throw new Error(data.error ?? `Server error ${res.status}`);
+      }
+
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -141,7 +145,7 @@ export default function NASADashboard() {
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.'
+        content: `Sorry, I encountered an error: ${e instanceof Error ? e.message : 'Please try again.'}`
       }]);
     } finally {
       setLoading(false);
