@@ -38,6 +38,11 @@ from tools.space_navigator import (
     get_universe_bodies as nav_get_universe_bodies,
 )
 from tools.space_agencies import fetch_all_agencies
+from tools.galaxy_classifier import get_featured_galaxies, search_galaxy, classify_galaxy
+from tools.cosmic_events import fetch_all_events
+from tools.starwhisper import get_observation_plan
+from tools.satnet_optimizer import get_all_constellations_summary, fetch_constellation_data
+from tools.universe_twin import get_universe_data
 
 logger = logging.getLogger(__name__)
 
@@ -950,6 +955,64 @@ async def get_space_agencies():
     """World Space Intelligence Dashboard — all major agencies. Cached 1 hour."""
     result = await fetch_all_agencies()
     return result
+
+
+# ── Galaxy Classifier ────────────────────────────────────────────────
+
+@app.get("/api/galaxy-classifier/featured")
+async def galaxy_featured():
+    return await get_featured_galaxies()
+
+@app.get("/api/galaxy-classifier/search")
+async def galaxy_search(q: str = Query("M31", description="Galaxy name")):
+    return await search_galaxy(q)
+
+class GalaxyClassifyRequest(BaseModel):
+    name: str
+    image_url: str
+    ra: float
+    dec: float
+
+@app.post("/api/galaxy-classifier/classify")
+async def galaxy_classify(req: GalaxyClassifyRequest):
+    return await classify_galaxy(req.name, req.image_url, req.ra, req.dec)
+
+
+# ── Cosmic Event Detector ────────────────────────────────────────────
+
+@app.get("/api/cosmic-events")
+async def cosmic_events():
+    return await fetch_all_events()
+
+
+# ── StarWhisper-Lite ─────────────────────────────────────────────────
+
+@app.get("/api/starwhisper/plan")
+async def starwhisper_plan(
+    lat: float = Query(40.7, description="Observer latitude"),
+    lon: float = Query(-74.0, description="Observer longitude"),
+):
+    return await get_observation_plan(lat, lon)
+
+
+# ── SatNet Optimizer ─────────────────────────────────────────────────
+
+@app.get("/api/satnet/constellations")
+async def satnet_constellations():
+    return await get_all_constellations_summary()
+
+@app.get("/api/satnet/coverage")
+async def satnet_coverage(
+    constellation: str = Query("gps", description="Constellation ID"),
+):
+    return await fetch_constellation_data(constellation)
+
+
+# ── Universe Digital Twin ────────────────────────────────────────────
+
+@app.get("/api/universe-twin")
+async def universe_twin():
+    return get_universe_data()
 
 
 _sat_info_cache: dict[int, str] = {}  # norad_id -> description
