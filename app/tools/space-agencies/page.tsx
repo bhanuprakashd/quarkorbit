@@ -1,8 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Globe, RefreshCw, Rocket, Satellite, Newspaper, Radio } from 'lucide-react';
+import { Globe, RefreshCw, Rocket, Satellite, Newspaper, Radio, Microscope } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import dynamic from 'next/dynamic';
+
+const Globe3D = dynamic(() => import('./Globe3D'), { ssr: false, loading: () => (
+  <div style={{ height: '500px', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', marginBottom: '24px' }}>
+    Loading 3D Globe...
+  </div>
+) });
 
 // ── Types ───────────────────────────────────────────────────────────
 
@@ -10,11 +17,14 @@ interface AgencyNews { title: string; url: string; date: string; summary: string
 interface Mission { name: string; type: string; status?: string; launched?: string; launch_date?: string; }
 interface RocketInfo { name: string; type: string; status: string; payload_leo_kg?: number; }
 interface AgencySatellite { name: string; type: string; orbit: string; status: string; }
+interface Instrument { name: string; type: string; status: string; specs: string; }
 
 interface AgencyData {
   name: string; country: string; color: string; logo_emoji: string;
+  entity_type?: 'agency' | 'facility' | 'media';
   news: AgencyNews[]; active_missions: Mission[];
   upcoming_missions: Mission[]; rockets: RocketInfo[]; satellites: AgencySatellite[];
+  instruments?: Instrument[];
 }
 
 interface DashboardResponse {
@@ -26,13 +36,23 @@ interface DashboardResponse {
 // ── Agency order ────────────────────────────────────────────────────
 
 const AGENCY_ORDER = ['nasa', 'esa', 'isro', 'cnsa', 'jaxa', 'cnes', 'roscosmos'] as const;
+const FACILITY_ORDER = ['cern', 'ligo', 'eso', 'stsci', 'nrao', 'ska', 'keck', 'rubin', 'quantum_flagship'] as const;
+const MEDIA_ORDER = ['spacecom', 'astronomy_mag', 'skytelescope', 'arxiv_astro', 'aviationweek', 'aiaa', 'sciencedaily'] as const;
 
-type Section = 'news' | 'missions' | 'rockets' | 'satellites';
-const SECTIONS: { id: Section; label: string; icon: React.ReactNode }[] = [
+type Section = 'news' | 'missions' | 'rockets' | 'satellites' | 'instruments';
+const AGENCY_SECTIONS: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'news', label: 'News', icon: <Newspaper size={14} /> },
   { id: 'missions', label: 'Missions', icon: <Rocket size={14} /> },
   { id: 'rockets', label: 'Rockets', icon: <Radio size={14} /> },
   { id: 'satellites', label: 'Satellites', icon: <Satellite size={14} /> },
+];
+const FACILITY_SECTIONS: { id: Section; label: string; icon: React.ReactNode }[] = [
+  { id: 'news', label: 'News', icon: <Newspaper size={14} /> },
+  { id: 'missions', label: 'Experiments', icon: <Rocket size={14} /> },
+  { id: 'instruments', label: 'Instruments', icon: <Microscope size={14} /> },
+];
+const MEDIA_SECTIONS: { id: Section; label: string; icon: React.ReactNode }[] = [
+  { id: 'news', label: 'Latest Articles', icon: <Newspaper size={14} /> },
 ];
 
 // ── Page ─────────────────────────────────────────────────────────────
@@ -49,6 +69,7 @@ export default function SpaceAgenciesPage() {
     if (showRefresh) setRefreshing(true);
     try {
       const res = await fetch('/api/space-agencies');
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const json = await res.json();
       setData(json);
     } catch {
@@ -104,7 +125,7 @@ export default function SpaceAgenciesPage() {
           <div>
             <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>World Space Intelligence</h1>
             <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: 0 }}>
-              7 agencies · {timeSinceUpdate !== null ? `updated ${timeSinceUpdate}m ago` : 'loading...'}
+              7 agencies · 8 facilities · {timeSinceUpdate !== null ? `updated ${timeSinceUpdate}m ago` : 'loading...'}
             </p>
           </div>
         </div>
@@ -159,6 +180,50 @@ export default function SpaceAgenciesPage() {
             </button>
           );
         })}
+        {/* Divider between agencies and facilities */}
+        <div style={{ width: '1px', background: 'var(--border-color)', margin: '4px 6px', flexShrink: 0 }} />
+        {FACILITY_ORDER.map(id => {
+          const a = data?.agencies?.[id];
+          if (!a) return null;
+          return (
+            <button
+              key={id}
+              onClick={() => { setSelectedAgency(id); setActiveSection('news'); }}
+              style={{
+                padding: '8px 14px', borderRadius: '8px', border: 'none',
+                background: selectedAgency === id ? `${a.color}22` : 'transparent',
+                color: selectedAgency === id ? a.color : 'var(--text-muted)',
+                fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap',
+                fontWeight: selectedAgency === id ? 600 : 400,
+                borderBottom: selectedAgency === id ? `2px solid ${a.color}` : '2px solid transparent',
+              }}
+            >
+              {a.logo_emoji} {a.name}
+            </button>
+          );
+        })}
+        {/* Divider between facilities and media */}
+        <div style={{ width: '1px', background: 'var(--border-color)', margin: '4px 6px', flexShrink: 0 }} />
+        {MEDIA_ORDER.map(id => {
+          const a = data?.agencies?.[id];
+          if (!a) return null;
+          return (
+            <button
+              key={id}
+              onClick={() => { setSelectedAgency(id); setActiveSection('news'); }}
+              style={{
+                padding: '8px 14px', borderRadius: '8px', border: 'none',
+                background: selectedAgency === id ? `${a.color}22` : 'transparent',
+                color: selectedAgency === id ? a.color : 'var(--text-muted)',
+                fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap',
+                fontWeight: selectedAgency === id ? 600 : 400,
+                borderBottom: selectedAgency === id ? `2px solid ${a.color}` : '2px solid transparent',
+              }}
+            >
+              {a.logo_emoji} {a.name}
+            </button>
+          );
+        })}
       </div>
 
       {/* Content */}
@@ -190,67 +255,112 @@ function OverviewGrid({ data, isMobile, onSelect }: {
   onSelect: (id: string) => void;
 }) {
   if (!data?.agencies) return null;
-  return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',
-      gap: '16px',
-    }}>
-      {AGENCY_ORDER.map(id => {
-        const a = data.agencies[id];
-        if (!a) return null;
-        const latestNews = a.news[0];
-        return (
-          <div
-            key={id}
-            onClick={() => onSelect(id)}
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: '16px',
-              padding: '20px',
-              border: '1px solid var(--border-color)',
-              borderLeft: `4px solid ${a.color}`,
-              cursor: 'pointer',
-              transition: 'transform 0.15s',
-            }}
-          >
-            {/* Agency header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-              <span style={{ fontSize: '28px' }}>{a.logo_emoji}</span>
-              <div>
-                <div style={{ fontSize: '16px', fontWeight: 700 }}>{a.name}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{a.country}</div>
-              </div>
-            </div>
 
-            {/* Latest headline */}
-            {latestNews ? (
-              <div style={{
-                fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5,
-                marginBottom: '14px', minHeight: '40px',
-              }}>
-                {latestNews.title}
-                {latestNews.date && (
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '8px' }}>
-                    {latestNews.date}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                No recent news available
-              </div>
-            )}
-
-            {/* Stats row */}
-            <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: 'var(--text-muted)' }}>
-              <span>{a.active_missions.length} active missions</span>
-              <span>{a.rockets.length} rockets</span>
-              <span>{a.satellites.length} satellites</span>
-            </div>
+  const renderCard = (id: string) => {
+    const a = data.agencies[id];
+    if (!a) return null;
+    const latestNews = a.news?.[0];
+    return (
+      <div
+        key={id}
+        onClick={() => onSelect(id)}
+        style={{
+          background: 'var(--bg-card)',
+          borderRadius: '16px',
+          padding: '20px',
+          border: '1px solid var(--border-color)',
+          borderLeft: `4px solid ${a.color}`,
+          cursor: 'pointer',
+          transition: 'transform 0.15s',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+          <span style={{ fontSize: '28px' }}>{a.logo_emoji}</span>
+          <div>
+            <div style={{ fontSize: '16px', fontWeight: 700 }}>{a.name}</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{a.country}</div>
           </div>
-        );
-      })}
+        </div>
+
+        {latestNews ? (
+          <div style={{
+            fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5,
+            marginBottom: '14px', minHeight: '40px',
+          }}>
+            {latestNews.title}
+            {latestNews.date && (
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '8px' }}>
+                {latestNews.date}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
+            No recent news available
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: 'var(--text-muted)' }}>
+          {a.entity_type === 'media' ? (
+            <span>{a.news?.length || 0} articles</span>
+          ) : (
+            <>
+              <span>{a.active_missions?.length || 0} {a.entity_type === 'facility' ? 'experiments' : 'active missions'}</span>
+              {a.entity_type === 'facility' ? (
+                <span>{a.instruments?.length || 0} instruments</span>
+              ) : (
+                <>
+                  <span>{a.rockets?.length || 0} rockets</span>
+                  <span>{a.satellites?.length || 0} satellites</span>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {/* 3D Globe */}
+      <Globe3D isMobile={isMobile} />
+
+      {/* Space Agencies */}
+      <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        Space Agencies
+      </h3>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',
+        gap: '16px', marginBottom: '32px',
+      }}>
+        {AGENCY_ORDER.map(id => renderCard(id))}
+      </div>
+
+      {/* Observatories & Research Facilities */}
+      <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        Observatories & Research Facilities
+      </h3>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',
+        gap: '16px',
+      }}>
+        {FACILITY_ORDER.map(id => renderCard(id))}
+      </div>
+
+      {/* Media & Publications */}
+      <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '12px', marginTop: '32px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        Media & Publications
+      </h3>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))',
+        gap: '16px',
+      }}>
+        {MEDIA_ORDER.map(id => renderCard(id))}
+      </div>
     </div>
   );
 }
@@ -275,40 +385,51 @@ function AgencyDetail({ agency, activeSection, onSectionChange, isMobile }: {
       </div>
 
       {/* Section tabs */}
-      <div style={{
-        display: 'flex', gap: '4px', marginBottom: '20px',
-        overflowX: 'auto', paddingBottom: '4px',
-      }}>
-        {SECTIONS.map(s => (
-          <button
-            key={s.id}
-            onClick={() => onSectionChange(s.id)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '6px',
-              padding: '8px 14px', borderRadius: '8px', border: 'none',
-              background: activeSection === s.id ? `${agency.color}22` : 'var(--bg-card)',
-              color: activeSection === s.id ? agency.color : 'var(--text-muted)',
-              fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap',
-              fontWeight: activeSection === s.id ? 600 : 400,
-            }}
-          >
-            {s.icon} {s.label}
-          </button>
-        ))}
-      </div>
+      {(() => {
+        const isMedia = agency.entity_type === 'media';
+        const isFacility = agency.entity_type === 'facility';
+        const sections = isMedia ? MEDIA_SECTIONS : isFacility ? FACILITY_SECTIONS : AGENCY_SECTIONS;
+        return (
+          <>
+            <div style={{
+              display: 'flex', gap: '4px', marginBottom: '20px',
+              overflowX: 'auto', paddingBottom: '4px',
+            }}>
+              {sections.map(s => (
+                <button
+                  key={s.id}
+                  onClick={() => onSectionChange(s.id)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    padding: '8px 14px', borderRadius: '8px', border: 'none',
+                    background: activeSection === s.id ? `${agency.color}22` : 'var(--bg-card)',
+                    color: activeSection === s.id ? agency.color : 'var(--text-muted)',
+                    fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap',
+                    fontWeight: activeSection === s.id ? 600 : 400,
+                  }}
+                >
+                  {s.icon} {s.label}
+                </button>
+              ))}
+            </div>
 
-      {/* Section content */}
-      {activeSection === 'news' && <NewsSection news={agency.news} color={agency.color} />}
-      {activeSection === 'missions' && (
-        <MissionsSection
-          active={agency.active_missions}
-          upcoming={agency.upcoming_missions}
-          color={agency.color}
-          isMobile={isMobile}
-        />
-      )}
-      {activeSection === 'rockets' && <RocketsSection rockets={agency.rockets} color={agency.color} isMobile={isMobile} />}
-      {activeSection === 'satellites' && <SatellitesSection satellites={agency.satellites} color={agency.color} />}
+            {/* Section content */}
+            {activeSection === 'news' && <NewsSection news={agency.news} color={agency.color} />}
+            {activeSection === 'missions' && (
+              <MissionsSection
+                active={agency.active_missions}
+                upcoming={agency.upcoming_missions}
+                color={agency.color}
+                isMobile={isMobile}
+                isFacility={isFacility}
+              />
+            )}
+            {activeSection === 'rockets' && !isFacility && <RocketsSection rockets={agency.rockets} color={agency.color} isMobile={isMobile} />}
+            {activeSection === 'satellites' && !isFacility && <SatellitesSection satellites={agency.satellites} color={agency.color} />}
+            {activeSection === 'instruments' && isFacility && <InstrumentsSection instruments={agency.instruments || []} color={agency.color} isMobile={isMobile} />}
+          </>
+        );
+      })()}
     </div>
   );
 }
@@ -357,13 +478,13 @@ function NewsSection({ news, color }: { news: AgencyNews[]; color: string }) {
 
 // ── Missions Section ────────────────────────────────────────────────
 
-function MissionsSection({ active, upcoming, color, isMobile }: {
-  active: Mission[]; upcoming: Mission[]; color: string; isMobile: boolean;
+function MissionsSection({ active, upcoming, color, isMobile, isFacility }: {
+  active: Mission[]; upcoming: Mission[]; color: string; isMobile: boolean; isFacility?: boolean;
 }) {
   return (
     <div>
       <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', color }}>
-        Active Missions ({active.length})
+        {isFacility ? 'Active Experiments' : 'Active Missions'} ({active.length})
       </h3>
       <div style={{
         display: 'grid',
@@ -393,7 +514,7 @@ function MissionsSection({ active, upcoming, color, isMobile }: {
       </div>
 
       <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', color: 'var(--text-secondary)' }}>
-        Upcoming Missions ({upcoming.length})
+        {isFacility ? 'Upcoming Projects' : 'Upcoming Missions'} ({upcoming.length})
       </h3>
       <div style={{
         display: 'grid',
@@ -493,6 +614,50 @@ function SatellitesSection({ satellites, color }: { satellites: AgencySatellite[
           }}>
             {s.status}
           </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Instruments Section ─────────────────────────────────────────────
+
+function InstrumentsSection({ instruments, color, isMobile }: { instruments: Instrument[]; color: string; isMobile: boolean }) {
+  if (instruments.length === 0) {
+    return <div style={{ color: 'var(--text-muted)', fontSize: '13px', padding: '20px 0' }}>No instrument data available.</div>;
+  }
+  return (
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(300px, 1fr))',
+      gap: '10px',
+    }}>
+      {instruments.map((inst, i) => (
+        <div key={i} style={{
+          background: 'var(--bg-card)', padding: '16px', borderRadius: '12px',
+          border: '1px solid var(--border-color)',
+          borderLeft: `3px solid ${color}`,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+            <span style={{ fontSize: '14px', fontWeight: 600 }}>{inst.name}</span>
+            <span style={{
+              fontSize: '10px', padding: '2px 8px', borderRadius: '10px', flexShrink: 0, marginLeft: '8px',
+              background: inst.status === 'active' ? 'rgba(34,197,94,0.1)' : inst.status === 'under construction' ? 'rgba(245,158,11,0.1)' : 'rgba(99,102,241,0.1)',
+              color: inst.status === 'active' ? '#22c55e' : inst.status === 'under construction' ? '#f59e0b' : '#6366f1',
+            }}>
+              {inst.status}
+            </span>
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '6px' }}>
+            {inst.type}
+          </div>
+          <div style={{
+            fontSize: '11px', color: 'var(--text-secondary)',
+            padding: '6px 10px', borderRadius: '6px',
+            background: 'var(--bg-secondary)',
+          }}>
+            {inst.specs}
+          </div>
         </div>
       ))}
     </div>
