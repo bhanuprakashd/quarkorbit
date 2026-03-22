@@ -1,0 +1,2772 @@
+{
+  "meta": {
+    "description": "Comprehensive launch vehicle specifications for 3D model generation",
+    "version": "1.0.0",
+    "lastUpdated": "2026-03-20",
+    "units": {
+      "height": "meters",
+      "diameter": "meters",
+      "mass": "kilograms",
+      "thrust": "kilonewtons",
+      "payload": "kilograms"
+    }
+  },
+  "agencies": [
+    {
+      "id": "isro",
+      "name": "Indian Space Research Organisation",
+      "country": "India",
+      "rockets": [
+        {
+          "id": "pslv-c",
+          "name": "PSLV-C (Core Alone)",
+          "variant": "CA",
+          "status": "active",
+          "firstFlight": 2007,
+          "totalHeight": 44.4,
+          "coreDiameter": 2.8,
+          "liftoffMass": 229000,
+          "payloadLEO": 3250,
+          "payloadGTO": null,
+          "payloadSSO": 1100,
+          "numStages": 4,
+          "fairingDiameter": 3.2,
+          "fairingLength": 8.3,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "PS1",
+              "length": 20.34,
+              "diameter": 2.8,
+              "engineName": "S139",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4846,
+              "burnTime": 109
+            },
+            {
+              "stageNumber": 2,
+              "name": "PS2",
+              "length": 12.8,
+              "diameter": 2.8,
+              "engineName": "Vikas",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 799,
+              "burnTime": 149
+            },
+            {
+              "stageNumber": 3,
+              "name": "PS3",
+              "length": 3.6,
+              "diameter": 2.0,
+              "engineName": "S7",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 240,
+              "burnTime": 83
+            },
+            {
+              "stageNumber": 4,
+              "name": "PS4",
+              "length": 3.0,
+              "diameter": 1.3,
+              "engineName": "L-2-5",
+              "engineCount": 2,
+              "propellantType": "liquid (MMH/MON-3)",
+              "thrustVacuum": 14.66,
+              "burnTime": 523
+            }
+          ]
+        },
+        {
+          "id": "pslv-dl",
+          "name": "PSLV-DL",
+          "variant": "DL",
+          "status": "active",
+          "firstFlight": 2019,
+          "totalHeight": 44.4,
+          "coreDiameter": 2.8,
+          "liftoffMass": 295000,
+          "payloadLEO": 3800,
+          "payloadGTO": null,
+          "payloadSSO": 1400,
+          "numStages": 4,
+          "fairingDiameter": 3.2,
+          "fairingLength": 8.3,
+          "boosters": {
+            "count": 2,
+            "name": "PSOM-XL",
+            "length": 13.5,
+            "diameter": 1.0,
+            "engineName": "S12",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 719,
+            "burnTime": 50
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "PS1",
+              "length": 20.34,
+              "diameter": 2.8,
+              "engineName": "S139",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4846,
+              "burnTime": 109
+            },
+            {
+              "stageNumber": 2,
+              "name": "PS2",
+              "length": 12.8,
+              "diameter": 2.8,
+              "engineName": "Vikas",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 799,
+              "burnTime": 149
+            },
+            {
+              "stageNumber": 3,
+              "name": "PS3",
+              "length": 3.6,
+              "diameter": 2.0,
+              "engineName": "S7",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 240,
+              "burnTime": 83
+            },
+            {
+              "stageNumber": 4,
+              "name": "PS4",
+              "length": 3.0,
+              "diameter": 1.3,
+              "engineName": "L-2-5",
+              "engineCount": 2,
+              "propellantType": "liquid (MMH/MON-3)",
+              "thrustVacuum": 14.66,
+              "burnTime": 523
+            }
+          ]
+        },
+        {
+          "id": "pslv-ql",
+          "name": "PSLV-QL",
+          "variant": "QL",
+          "status": "active",
+          "firstFlight": 2021,
+          "totalHeight": 44.4,
+          "coreDiameter": 2.8,
+          "liftoffMass": 321000,
+          "payloadLEO": 4200,
+          "payloadGTO": null,
+          "payloadSSO": 1600,
+          "numStages": 4,
+          "fairingDiameter": 3.2,
+          "fairingLength": 8.3,
+          "boosters": {
+            "count": 4,
+            "name": "PSOM-XL (2) + PSOM (2)",
+            "length": 13.5,
+            "diameter": 1.0,
+            "engineName": "S12",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 719,
+            "burnTime": 50
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "PS1",
+              "length": 20.34,
+              "diameter": 2.8,
+              "engineName": "S139",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4846,
+              "burnTime": 109
+            },
+            {
+              "stageNumber": 2,
+              "name": "PS2",
+              "length": 12.8,
+              "diameter": 2.8,
+              "engineName": "Vikas",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 799,
+              "burnTime": 149
+            },
+            {
+              "stageNumber": 3,
+              "name": "PS3",
+              "length": 3.6,
+              "diameter": 2.0,
+              "engineName": "S7",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 240,
+              "burnTime": 83
+            },
+            {
+              "stageNumber": 4,
+              "name": "PS4",
+              "length": 3.0,
+              "diameter": 1.3,
+              "engineName": "L-2-5",
+              "engineCount": 2,
+              "propellantType": "liquid (MMH/MON-3)",
+              "thrustVacuum": 14.66,
+              "burnTime": 523
+            }
+          ]
+        },
+        {
+          "id": "pslv-xl",
+          "name": "PSLV-XL",
+          "variant": "XL",
+          "status": "active",
+          "firstFlight": 2008,
+          "totalHeight": 44.4,
+          "coreDiameter": 2.8,
+          "liftoffMass": 320000,
+          "payloadLEO": 3800,
+          "payloadGTO": 1425,
+          "payloadSSO": 1750,
+          "numStages": 4,
+          "fairingDiameter": 3.2,
+          "fairingLength": 8.3,
+          "boosters": {
+            "count": 6,
+            "name": "PSOM-XL",
+            "length": 13.5,
+            "diameter": 1.0,
+            "engineName": "S12",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 719,
+            "burnTime": 50
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "PS1",
+              "length": 20.34,
+              "diameter": 2.8,
+              "engineName": "S139",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4846,
+              "burnTime": 109
+            },
+            {
+              "stageNumber": 2,
+              "name": "PS2",
+              "length": 12.8,
+              "diameter": 2.8,
+              "engineName": "Vikas",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 799,
+              "burnTime": 149
+            },
+            {
+              "stageNumber": 3,
+              "name": "PS3",
+              "length": 3.6,
+              "diameter": 2.0,
+              "engineName": "S7",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 240,
+              "burnTime": 83
+            },
+            {
+              "stageNumber": 4,
+              "name": "PS4",
+              "length": 3.0,
+              "diameter": 1.3,
+              "engineName": "L-2-5",
+              "engineCount": 2,
+              "propellantType": "liquid (MMH/MON-3)",
+              "thrustVacuum": 14.66,
+              "burnTime": 523
+            }
+          ]
+        },
+        {
+          "id": "gslv-mk2",
+          "name": "GSLV Mk II",
+          "status": "active",
+          "firstFlight": 2010,
+          "totalHeight": 49.13,
+          "coreDiameter": 2.8,
+          "liftoffMass": 414750,
+          "payloadLEO": 5000,
+          "payloadGTO": 2500,
+          "numStages": 3,
+          "fairingDiameter": 3.4,
+          "fairingLength": 7.8,
+          "boosters": {
+            "count": 4,
+            "name": "L40 Liquid Strap-on",
+            "length": 19.7,
+            "diameter": 2.1,
+            "engineName": "Vikas",
+            "propellantType": "liquid (UDMH/N2O4)",
+            "thrustPerBooster": 760,
+            "burnTime": 160
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "GS1",
+              "length": 20.2,
+              "diameter": 2.8,
+              "engineName": "S139",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4700,
+              "burnTime": 100
+            },
+            {
+              "stageNumber": 2,
+              "name": "GS2",
+              "length": 11.6,
+              "diameter": 2.8,
+              "engineName": "Vikas 4",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 800,
+              "burnTime": 150
+            },
+            {
+              "stageNumber": 3,
+              "name": "CUS (Cryogenic Upper Stage)",
+              "length": 8.7,
+              "diameter": 2.8,
+              "engineName": "CE-7.5",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 73.5,
+              "burnTime": 720
+            }
+          ]
+        },
+        {
+          "id": "gslv-mk3-lvm3",
+          "name": "GSLV Mk III / LVM3",
+          "status": "active",
+          "firstFlight": 2017,
+          "totalHeight": 43.43,
+          "coreDiameter": 4.0,
+          "liftoffMass": 640000,
+          "payloadLEO": 10000,
+          "payloadGTO": 4000,
+          "numStages": 3,
+          "fairingDiameter": 5.0,
+          "fairingLength": 10.7,
+          "boosters": {
+            "count": 2,
+            "name": "S200 Solid Booster",
+            "length": 25.0,
+            "diameter": 3.2,
+            "engineName": "S200",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 5150,
+            "burnTime": 130
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "L110 Core Stage",
+              "length": 21.39,
+              "diameter": 4.0,
+              "engineName": "Vikas",
+              "engineCount": 2,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 1598,
+              "burnTime": 200
+            },
+            {
+              "stageNumber": 2,
+              "name": "C25 Cryogenic Upper Stage",
+              "length": 13.5,
+              "diameter": 4.0,
+              "engineName": "CE-20",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 200,
+              "burnTime": 580
+            }
+          ]
+        },
+        {
+          "id": "sslv",
+          "name": "SSLV (Small Satellite Launch Vehicle)",
+          "status": "active",
+          "firstFlight": 2022,
+          "totalHeight": 34.0,
+          "coreDiameter": 2.0,
+          "liftoffMass": 120000,
+          "payloadLEO": 500,
+          "payloadSSO": 300,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 2.15,
+          "fairingLength": 7.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "SS1",
+              "length": 11.0,
+              "diameter": 2.0,
+              "engineName": "S85",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 2540,
+              "burnTime": 90
+            },
+            {
+              "stageNumber": 2,
+              "name": "SS2",
+              "length": 7.7,
+              "diameter": 2.0,
+              "engineName": "S7",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 290,
+              "burnTime": 113
+            },
+            {
+              "stageNumber": 3,
+              "name": "SS3",
+              "length": 3.1,
+              "diameter": 1.3,
+              "engineName": "Velocity Trimming Module",
+              "engineCount": 6,
+              "propellantType": "liquid (MMH/MON-3)",
+              "thrustVacuum": 2.47,
+              "burnTime": 22
+            }
+          ]
+        },
+        {
+          "id": "nglv",
+          "name": "NGLV (Next Generation Launch Vehicle)",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 89.0,
+          "coreDiameter": 5.0,
+          "liftoffMass": 700000,
+          "payloadLEO": 20000,
+          "payloadGTO": 10000,
+          "numStages": 3,
+          "fairingDiameter": 5.0,
+          "fairingLength": 14.0,
+          "boosters": {
+            "count": 2,
+            "name": "Semi-cryogenic Booster",
+            "length": 22.0,
+            "diameter": 3.0,
+            "engineName": "SCE-200",
+            "propellantType": "semi-cryogenic (LOX/Kerosene)",
+            "thrustPerBooster": 2000,
+            "burnTime": 150
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Semi-cryogenic Core",
+              "length": 28.0,
+              "diameter": 5.0,
+              "engineName": "SCE-200",
+              "engineCount": 5,
+              "propellantType": "semi-cryogenic (LOX/Kerosene)",
+              "thrustVacuum": 10000,
+              "burnTime": 180
+            },
+            {
+              "stageNumber": 2,
+              "name": "Cryogenic Upper Stage",
+              "length": 15.0,
+              "diameter": 5.0,
+              "engineName": "CE-30",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 300,
+              "burnTime": 600
+            }
+          ],
+          "notes": "Specifications are preliminary/projected. Reusable first stage planned."
+        },
+        {
+          "id": "rlv-td",
+          "name": "RLV-TD (Reusable Launch Vehicle - Technology Demonstrator)",
+          "status": "development",
+          "firstFlight": 2016,
+          "totalHeight": 6.5,
+          "coreDiameter": 1.0,
+          "liftoffMass": 1750,
+          "wingspan": 3.6,
+          "payloadLEO": null,
+          "payloadGTO": null,
+          "numStages": 1,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "HS9 Solid Booster",
+              "length": 9.0,
+              "diameter": 0.56,
+              "engineName": "HS9",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 80,
+              "burnTime": 91
+            }
+          ],
+          "notes": "Winged-body test vehicle (spaceplane configuration). 6.5m length, 1.0m fuselage diameter, 3.6m wingspan."
+        }
+      ]
+    },
+    {
+      "id": "nasa",
+      "name": "NASA",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "saturn-v",
+          "name": "Saturn V",
+          "status": "retired",
+          "firstFlight": 1967,
+          "lastFlight": 1973,
+          "totalHeight": 110.6,
+          "coreDiameter": 10.1,
+          "liftoffMass": 2970000,
+          "payloadLEO": 140000,
+          "payloadTLI": 48600,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 6.6,
+          "fairingLength": null,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "S-IC",
+              "length": 42.1,
+              "diameter": 10.1,
+              "engineName": "F-1",
+              "engineCount": 5,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 7740,
+              "thrustSeaLevel": 6672,
+              "burnTime": 168
+            },
+            {
+              "stageNumber": 2,
+              "name": "S-II",
+              "length": 24.8,
+              "diameter": 10.1,
+              "engineName": "J-2",
+              "engineCount": 5,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 5165,
+              "burnTime": 360
+            },
+            {
+              "stageNumber": 3,
+              "name": "S-IVB",
+              "length": 17.8,
+              "diameter": 6.6,
+              "engineName": "J-2",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1033,
+              "burnTime": 475
+            }
+          ]
+        },
+        {
+          "id": "space-shuttle",
+          "name": "Space Shuttle (STS)",
+          "status": "retired",
+          "firstFlight": 1981,
+          "lastFlight": 2011,
+          "totalHeight": 56.1,
+          "coreDiameter": 8.4,
+          "liftoffMass": 2040000,
+          "payloadLEO": 27500,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": null,
+          "fairingLength": null,
+          "payloadBayLength": 18.3,
+          "payloadBayDiameter": 4.6,
+          "boosters": {
+            "count": 2,
+            "name": "Solid Rocket Booster (SRB)",
+            "length": 45.5,
+            "diameter": 3.71,
+            "engineName": "Solid Rocket Motor",
+            "propellantType": "solid (APCP)",
+            "thrustPerBooster": 14680,
+            "burnTime": 124
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "External Tank (ET)",
+              "length": 46.9,
+              "diameter": 8.4,
+              "engineName": null,
+              "engineCount": 0,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "notes": "Fuel tank only - feeds orbiter's SSMEs"
+            },
+            {
+              "stageNumber": 2,
+              "name": "Orbiter",
+              "length": 37.24,
+              "diameter": null,
+              "wingspan": 23.79,
+              "engineName": "RS-25 (SSME)",
+              "engineCount": 3,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 6266,
+              "burnTime": 480
+            }
+          ]
+        },
+        {
+          "id": "sls-block1",
+          "name": "SLS Block 1",
+          "status": "active",
+          "firstFlight": 2022,
+          "totalHeight": 98.1,
+          "coreDiameter": 8.4,
+          "liftoffMass": 2600000,
+          "payloadLEO": 95000,
+          "payloadTLI": 27000,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 5.0,
+          "fairingLength": null,
+          "boosters": {
+            "count": 2,
+            "name": "5-Segment SRB",
+            "length": 54.0,
+            "diameter": 3.71,
+            "engineName": "5-Segment RSRM",
+            "propellantType": "solid (PBAN/APCP)",
+            "thrustPerBooster": 16000,
+            "burnTime": 126
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 64.6,
+              "diameter": 8.4,
+              "engineName": "RS-25D",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 8800,
+              "burnTime": 480
+            },
+            {
+              "stageNumber": 2,
+              "name": "ICPS (Interim Cryogenic Propulsion Stage)",
+              "length": 13.7,
+              "diameter": 5.0,
+              "engineName": "RL10B-2",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 110,
+              "burnTime": 1125
+            }
+          ]
+        },
+        {
+          "id": "sls-block1b",
+          "name": "SLS Block 1B",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 111.3,
+          "coreDiameter": 8.4,
+          "liftoffMass": 2710000,
+          "payloadLEO": 105000,
+          "payloadTLI": 42000,
+          "payloadGTO": null,
+          "numStages": 2,
+          "boosters": {
+            "count": 2,
+            "name": "5-Segment SRB",
+            "length": 54.0,
+            "diameter": 3.71,
+            "engineName": "5-Segment RSRM",
+            "propellantType": "solid (PBAN/APCP)",
+            "thrustPerBooster": 16000,
+            "burnTime": 126
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 64.6,
+              "diameter": 8.4,
+              "engineName": "RS-25D",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 8800,
+              "burnTime": 480
+            },
+            {
+              "stageNumber": 2,
+              "name": "EUS (Exploration Upper Stage)",
+              "length": 16.8,
+              "diameter": 8.4,
+              "engineName": "RL10C-3",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 440,
+              "burnTime": 1200
+            }
+          ]
+        },
+        {
+          "id": "sls-block2",
+          "name": "SLS Block 2",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 111.3,
+          "coreDiameter": 8.4,
+          "liftoffMass": 2950000,
+          "payloadLEO": 130000,
+          "payloadTLI": 46000,
+          "payloadGTO": null,
+          "numStages": 2,
+          "boosters": {
+            "count": 2,
+            "name": "Advanced Booster (design TBD)",
+            "length": 54.0,
+            "diameter": 3.71,
+            "engineName": "TBD",
+            "propellantType": "TBD",
+            "thrustPerBooster": 19000,
+            "burnTime": 130
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 64.6,
+              "diameter": 8.4,
+              "engineName": "RS-25E",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 8800,
+              "burnTime": 480
+            },
+            {
+              "stageNumber": 2,
+              "name": "EUS (Exploration Upper Stage)",
+              "length": 16.8,
+              "diameter": 8.4,
+              "engineName": "RL10C-3",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 440,
+              "burnTime": 1200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spacex",
+      "name": "SpaceX",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "falcon9-block5",
+          "name": "Falcon 9 Block 5",
+          "status": "active",
+          "firstFlight": 2018,
+          "totalHeight": 70.0,
+          "coreDiameter": 3.7,
+          "liftoffMass": 549054,
+          "payloadLEO": 22800,
+          "payloadGTO": 8300,
+          "numStages": 2,
+          "fairingDiameter": 5.2,
+          "fairingLength": 13.1,
+          "boosters": null,
+          "reusable": true,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Falcon 9 First Stage",
+              "length": 42.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D+",
+              "engineCount": 9,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 7607,
+              "thrustVacuum": 8227,
+              "burnTime": 162,
+              "landingLegs": true,
+              "gridFins": true
+            },
+            {
+              "stageNumber": 2,
+              "name": "Falcon 9 Second Stage",
+              "length": 12.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D Vacuum",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 981,
+              "burnTime": 397
+            }
+          ]
+        },
+        {
+          "id": "falcon9-ft",
+          "name": "Falcon 9 Full Thrust (v1.2)",
+          "status": "retired",
+          "firstFlight": 2015,
+          "lastFlight": 2018,
+          "totalHeight": 70.0,
+          "coreDiameter": 3.7,
+          "liftoffMass": 549054,
+          "payloadLEO": 22800,
+          "payloadGTO": 8300,
+          "numStages": 2,
+          "fairingDiameter": 5.2,
+          "fairingLength": 13.1,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 42.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D",
+              "engineCount": 9,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 7607,
+              "burnTime": 162
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D Vacuum",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 934,
+              "burnTime": 397
+            }
+          ]
+        },
+        {
+          "id": "falcon-heavy",
+          "name": "Falcon Heavy",
+          "status": "active",
+          "firstFlight": 2018,
+          "totalHeight": 70.0,
+          "coreDiameter": 3.7,
+          "liftoffMass": 1420788,
+          "payloadLEO": 63800,
+          "payloadGTO": 26700,
+          "payloadMars": 16800,
+          "numStages": 2,
+          "fairingDiameter": 5.2,
+          "fairingLength": 13.1,
+          "reusable": true,
+          "boosters": {
+            "count": 2,
+            "name": "Falcon 9 Block 5 Side Booster",
+            "length": 42.6,
+            "diameter": 3.7,
+            "engineName": "Merlin 1D+",
+            "engineCount": 9,
+            "propellantType": "liquid (LOX/RP-1)",
+            "thrustPerBooster": 7607,
+            "burnTime": 154,
+            "landingLegs": true,
+            "gridFins": true
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Center Core",
+              "length": 42.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D+",
+              "engineCount": 9,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 7607,
+              "burnTime": 187
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.6,
+              "diameter": 3.7,
+              "engineName": "Merlin 1D Vacuum",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 981,
+              "burnTime": 397
+            }
+          ]
+        },
+        {
+          "id": "starship-superheavy",
+          "name": "Starship / Super Heavy",
+          "status": "development",
+          "firstFlight": 2023,
+          "totalHeight": 121.0,
+          "coreDiameter": 9.0,
+          "liftoffMass": 5000000,
+          "payloadLEO": 150000,
+          "payloadGTO": 21000,
+          "numStages": 2,
+          "fairingDiameter": 9.0,
+          "fairingLength": null,
+          "reusable": true,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Super Heavy Booster",
+              "length": 71.0,
+              "diameter": 9.0,
+              "engineName": "Raptor 2",
+              "engineCount": 33,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustSeaLevel": 74400,
+              "burnTime": 160,
+              "landingLegs": false,
+              "gridFins": true,
+              "notes": "Catches on launch tower ('Mechazilla')"
+            },
+            {
+              "stageNumber": 2,
+              "name": "Starship (upper stage/spacecraft)",
+              "length": 50.0,
+              "diameter": 9.0,
+              "engineName": "Raptor 2 (sea-level) + Raptor Vacuum",
+              "engineCount": 6,
+              "engineBreakdown": "3 sea-level + 3 vacuum",
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustVacuum": 14700,
+              "burnTime": 400,
+              "heatShield": true,
+              "flaps": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ula",
+      "name": "United Launch Alliance (ULA)",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "atlas-v",
+          "name": "Atlas V",
+          "status": "active",
+          "firstFlight": 2002,
+          "totalHeight": 58.3,
+          "coreDiameter": 3.81,
+          "liftoffMass": 590000,
+          "payloadLEO": 18850,
+          "payloadGTO": 8900,
+          "numStages": 2,
+          "fairingDiameter": 5.4,
+          "fairingLength": 12.2,
+          "boosters": {
+            "count": "0-5 (configurable: 401, 411, 421, 431, 501, 511, 521, 531, 541, 551)",
+            "name": "AJ-60A SRB",
+            "length": 20.0,
+            "diameter": 1.58,
+            "engineName": "AJ-60A",
+            "propellantType": "solid",
+            "thrustPerBooster": 1688,
+            "burnTime": 94
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Common Core Booster (CCB)",
+              "length": 32.5,
+              "diameter": 3.81,
+              "engineName": "RD-180",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 3827,
+              "burnTime": 253
+            },
+            {
+              "stageNumber": 2,
+              "name": "Centaur V",
+              "length": 12.7,
+              "diameter": 3.05,
+              "engineName": "RL10A-4-2",
+              "engineCount": "1 (4xx) or 2 (5xx)",
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 99.2,
+              "burnTime": 842
+            }
+          ]
+        },
+        {
+          "id": "vulcan-centaur",
+          "name": "Vulcan Centaur",
+          "status": "active",
+          "firstFlight": 2024,
+          "totalHeight": 61.6,
+          "coreDiameter": 5.4,
+          "liftoffMass": 546700,
+          "payloadLEO": 27200,
+          "payloadGTO": 7300,
+          "numStages": 2,
+          "fairingDiameter": 5.4,
+          "fairingLength": 15.5,
+          "boosters": {
+            "count": "0, 2, 4, or 6 GEM-63XL SRBs",
+            "name": "GEM-63XL",
+            "length": 19.8,
+            "diameter": 1.6,
+            "engineName": "GEM-63XL",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 1985,
+            "burnTime": 90
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Vulcan Booster",
+              "length": 32.0,
+              "diameter": 5.4,
+              "engineName": "BE-4",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustSeaLevel": 4900,
+              "burnTime": 270
+            },
+            {
+              "stageNumber": 2,
+              "name": "Centaur V",
+              "length": 12.7,
+              "diameter": 5.4,
+              "engineName": "RL10C-1-1",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 212,
+              "burnTime": 900
+            }
+          ]
+        },
+        {
+          "id": "delta-iv-heavy",
+          "name": "Delta IV Heavy",
+          "status": "retired",
+          "firstFlight": 2004,
+          "lastFlight": 2024,
+          "totalHeight": 72.0,
+          "coreDiameter": 5.1,
+          "liftoffMass": 733000,
+          "payloadLEO": 28790,
+          "payloadGTO": 14220,
+          "numStages": 2,
+          "fairingDiameter": 5.0,
+          "fairingLength": 19.1,
+          "boosters": {
+            "count": 2,
+            "name": "CBC (Common Booster Core)",
+            "length": 40.8,
+            "diameter": 5.1,
+            "engineName": "RS-68A",
+            "engineCount": 1,
+            "propellantType": "cryogenic (LOX/LH2)",
+            "thrustPerBooster": 3137,
+            "burnTime": 242
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core CBC",
+              "length": 40.8,
+              "diameter": 5.1,
+              "engineName": "RS-68A",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 3137,
+              "burnTime": 328
+            },
+            {
+              "stageNumber": 2,
+              "name": "DCSS (Delta Cryogenic Second Stage)",
+              "length": 13.7,
+              "diameter": 5.0,
+              "engineName": "RL10B-2",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 110,
+              "burnTime": 1125
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blue-origin",
+      "name": "Blue Origin",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "new-shepard",
+          "name": "New Shepard",
+          "status": "active",
+          "firstFlight": 2015,
+          "totalHeight": 18.0,
+          "coreDiameter": 3.7,
+          "liftoffMass": 75000,
+          "payloadLEO": null,
+          "payloadGTO": null,
+          "payloadSuborbital": true,
+          "numStages": 1,
+          "reusable": true,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Propulsion Module",
+              "length": 15.0,
+              "diameter": 3.7,
+              "engineName": "BE-3",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 490,
+              "burnTime": 110
+            }
+          ],
+          "capsule": {
+            "name": "Crew Capsule",
+            "length": 3.0,
+            "diameter": 3.7,
+            "crewCapacity": 6
+          }
+        },
+        {
+          "id": "new-glenn",
+          "name": "New Glenn",
+          "status": "active",
+          "firstFlight": 2025,
+          "totalHeight": 98.0,
+          "coreDiameter": 7.0,
+          "liftoffMass": 1500000,
+          "payloadLEO": 45000,
+          "payloadGTO": 13000,
+          "numStages": 2,
+          "fairingDiameter": 7.0,
+          "fairingLength": 21.9,
+          "reusable": true,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 57.5,
+              "diameter": 7.0,
+              "engineName": "BE-4",
+              "engineCount": 7,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustSeaLevel": 17100,
+              "burnTime": 182,
+              "landingLegs": true
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 16.0,
+              "diameter": 7.0,
+              "engineName": "BE-3U",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 710,
+              "burnTime": 620
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rocket-lab",
+      "name": "Rocket Lab",
+      "country": "United States / New Zealand",
+      "rockets": [
+        {
+          "id": "electron",
+          "name": "Electron",
+          "status": "active",
+          "firstFlight": 2017,
+          "totalHeight": 18.0,
+          "coreDiameter": 1.2,
+          "liftoffMass": 12550,
+          "payloadLEO": 300,
+          "payloadSSO": 200,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 1.2,
+          "fairingLength": 2.5,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 12.1,
+              "diameter": 1.2,
+              "engineName": "Rutherford",
+              "engineCount": 9,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 224,
+              "burnTime": 153
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 2.4,
+              "diameter": 1.2,
+              "engineName": "Rutherford Vacuum",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 25.8,
+              "burnTime": 382
+            }
+          ]
+        },
+        {
+          "id": "neutron",
+          "name": "Neutron",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 40.0,
+          "coreDiameter": 7.0,
+          "liftoffMass": 480000,
+          "payloadLEO": 13000,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 5.0,
+          "fairingLength": null,
+          "reusable": true,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 30.0,
+              "diameter": 7.0,
+              "engineName": "Archimedes",
+              "engineCount": 9,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustSeaLevel": 6950,
+              "burnTime": 160,
+              "notes": "Integrated fairing 'Hungry Hippo' design"
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 7.0,
+              "diameter": 5.0,
+              "engineName": "Archimedes Vacuum",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustVacuum": 780,
+              "burnTime": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "relativity-space",
+      "name": "Relativity Space",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "terran-r",
+          "name": "Terran R",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 66.0,
+          "coreDiameter": 5.0,
+          "liftoffMass": 560000,
+          "payloadLEO": 23500,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 5.0,
+          "fairingLength": 15.0,
+          "reusable": true,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 44.0,
+              "diameter": 5.0,
+              "engineName": "Aeon R",
+              "engineCount": 7,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustSeaLevel": 7500,
+              "burnTime": 170
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.0,
+              "diameter": 5.0,
+              "engineName": "Aeon Vacuum",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/CH4)",
+              "thrustVacuum": 1100,
+              "burnTime": 350
+            }
+          ],
+          "notes": "3D printed rocket (90%+ of structure)"
+        }
+      ]
+    },
+    {
+      "id": "firefly",
+      "name": "Firefly Aerospace",
+      "country": "United States",
+      "rockets": [
+        {
+          "id": "firefly-alpha",
+          "name": "Firefly Alpha",
+          "status": "active",
+          "firstFlight": 2021,
+          "totalHeight": 29.5,
+          "coreDiameter": 1.82,
+          "liftoffMass": 54000,
+          "payloadLEO": 1170,
+          "payloadSSO": 745,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 2.0,
+          "fairingLength": 5.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 17.7,
+              "diameter": 1.82,
+              "engineName": "Reaver 1",
+              "engineCount": 4,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustSeaLevel": 736,
+              "burnTime": 164
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 7.5,
+              "diameter": 1.82,
+              "engineName": "Lightning 1",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/RP-1)",
+              "thrustVacuum": 70,
+              "burnTime": 295
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "esa",
+      "name": "European Space Agency / ArianeGroup",
+      "country": "Europe",
+      "rockets": [
+        {
+          "id": "ariane-5",
+          "name": "Ariane 5 ECA",
+          "status": "retired",
+          "firstFlight": 1996,
+          "lastFlight": 2023,
+          "totalHeight": 53.0,
+          "coreDiameter": 5.4,
+          "liftoffMass": 780000,
+          "payloadLEO": 21000,
+          "payloadGTO": 10865,
+          "numStages": 2,
+          "fairingDiameter": 5.4,
+          "fairingLength": 17.0,
+          "boosters": {
+            "count": 2,
+            "name": "EAP (Solid Booster)",
+            "length": 31.6,
+            "diameter": 3.06,
+            "engineName": "P241",
+            "propellantType": "solid (HTPB/AP)",
+            "thrustPerBooster": 7080,
+            "burnTime": 129
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "EPC (Cryogenic Core Stage)",
+              "length": 30.5,
+              "diameter": 5.4,
+              "engineName": "Vulcain 2",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1390,
+              "burnTime": 540
+            },
+            {
+              "stageNumber": 2,
+              "name": "ESC-A (Cryogenic Upper Stage)",
+              "length": 4.7,
+              "diameter": 5.4,
+              "engineName": "HM7B",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 67,
+              "burnTime": 945
+            }
+          ]
+        },
+        {
+          "id": "ariane-6-a62",
+          "name": "Ariane 6 A62",
+          "status": "active",
+          "firstFlight": 2024,
+          "totalHeight": 56.0,
+          "coreDiameter": 5.4,
+          "liftoffMass": 530000,
+          "payloadLEO": 10350,
+          "payloadGTO": 4500,
+          "numStages": 2,
+          "fairingDiameter": 5.4,
+          "fairingLength": 14.0,
+          "boosters": {
+            "count": 2,
+            "name": "P120C Solid Booster",
+            "length": 13.5,
+            "diameter": 3.4,
+            "engineName": "P120C",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 4500,
+            "burnTime": 130
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "LLPM (Lower Liquid Propulsion Module)",
+              "length": 26.0,
+              "diameter": 5.4,
+              "engineName": "Vulcain 2.1",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1370,
+              "burnTime": 470
+            },
+            {
+              "stageNumber": 2,
+              "name": "ULPM (Upper Liquid Propulsion Module)",
+              "length": 7.2,
+              "diameter": 5.4,
+              "engineName": "Vinci",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 180,
+              "burnTime": 900,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "ariane-6-a64",
+          "name": "Ariane 6 A64",
+          "status": "active",
+          "firstFlight": 2024,
+          "totalHeight": 56.0,
+          "coreDiameter": 5.4,
+          "liftoffMass": 860000,
+          "payloadLEO": 21650,
+          "payloadGTO": 11500,
+          "numStages": 2,
+          "fairingDiameter": 5.4,
+          "fairingLength": 14.0,
+          "boosters": {
+            "count": 4,
+            "name": "P120C Solid Booster",
+            "length": 13.5,
+            "diameter": 3.4,
+            "engineName": "P120C",
+            "propellantType": "solid (HTPB)",
+            "thrustPerBooster": 4500,
+            "burnTime": 130
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "LLPM (Lower Liquid Propulsion Module)",
+              "length": 26.0,
+              "diameter": 5.4,
+              "engineName": "Vulcain 2.1",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1370,
+              "burnTime": 470
+            },
+            {
+              "stageNumber": 2,
+              "name": "ULPM (Upper Liquid Propulsion Module)",
+              "length": 7.2,
+              "diameter": 5.4,
+              "engineName": "Vinci",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 180,
+              "burnTime": 900,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "vega",
+          "name": "Vega",
+          "status": "retired",
+          "firstFlight": 2012,
+          "lastFlight": 2022,
+          "totalHeight": 30.0,
+          "coreDiameter": 3.0,
+          "liftoffMass": 137000,
+          "payloadLEO": 2300,
+          "payloadSSO": 1450,
+          "payloadGTO": null,
+          "numStages": 4,
+          "fairingDiameter": 2.6,
+          "fairingLength": 7.88,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "P80",
+              "length": 11.7,
+              "diameter": 3.0,
+              "engineName": "P80",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 3040,
+              "burnTime": 106
+            },
+            {
+              "stageNumber": 2,
+              "name": "Zefiro 23",
+              "length": 8.39,
+              "diameter": 1.9,
+              "engineName": "Zefiro 23",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 1200,
+              "burnTime": 77
+            },
+            {
+              "stageNumber": 3,
+              "name": "Zefiro 9",
+              "length": 4.12,
+              "diameter": 1.9,
+              "engineName": "Zefiro 9",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 317,
+              "burnTime": 120
+            },
+            {
+              "stageNumber": 4,
+              "name": "AVUM",
+              "length": 2.04,
+              "diameter": 1.9,
+              "engineName": "RD-843",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 2.42,
+              "burnTime": 667,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "vega-c",
+          "name": "Vega-C",
+          "status": "active",
+          "firstFlight": 2022,
+          "totalHeight": 34.8,
+          "coreDiameter": 3.4,
+          "liftoffMass": 210000,
+          "payloadLEO": 3300,
+          "payloadSSO": 2200,
+          "payloadGTO": null,
+          "numStages": 4,
+          "fairingDiameter": 3.3,
+          "fairingLength": 9.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "P120C",
+              "length": 13.5,
+              "diameter": 3.4,
+              "engineName": "P120C",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 4500,
+              "burnTime": 130
+            },
+            {
+              "stageNumber": 2,
+              "name": "Zefiro 40",
+              "length": 7.6,
+              "diameter": 2.4,
+              "engineName": "Zefiro 40",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 1304,
+              "burnTime": 94
+            },
+            {
+              "stageNumber": 3,
+              "name": "Zefiro 9",
+              "length": 4.12,
+              "diameter": 1.9,
+              "engineName": "Zefiro 9",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 317,
+              "burnTime": 120
+            },
+            {
+              "stageNumber": 4,
+              "name": "AVUM+",
+              "length": 2.2,
+              "diameter": 1.9,
+              "engineName": "RD-843",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 2.42,
+              "burnTime": 740,
+              "restartable": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roscosmos",
+      "name": "Roscosmos",
+      "country": "Russia",
+      "rockets": [
+        {
+          "id": "soyuz-2-1a",
+          "name": "Soyuz-2.1a",
+          "status": "active",
+          "firstFlight": 2004,
+          "totalHeight": 46.3,
+          "coreDiameter": 2.95,
+          "liftoffMass": 312000,
+          "payloadLEO": 7400,
+          "payloadGTO": null,
+          "payloadSSO": 4600,
+          "numStages": 3,
+          "fairingDiameter": 4.11,
+          "fairingLength": 11.4,
+          "boosters": {
+            "count": 4,
+            "name": "Block B/V/G/D (First Stage Strap-on)",
+            "length": 19.6,
+            "diameter": 2.68,
+            "engineName": "RD-107A",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 1020,
+            "burnTime": 118
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Block A (Core/Second Stage)",
+              "length": 27.1,
+              "diameter": 2.95,
+              "engineName": "RD-108A",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 990,
+              "burnTime": 286
+            },
+            {
+              "stageNumber": 2,
+              "name": "Block I (Third Stage)",
+              "length": 6.7,
+              "diameter": 2.66,
+              "engineName": "RD-0110",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 298,
+              "burnTime": 240
+            }
+          ],
+          "notes": "With Fregat upper stage: LEO 7420 kg, GTO 3250 kg"
+        },
+        {
+          "id": "soyuz-2-1b",
+          "name": "Soyuz-2.1b",
+          "status": "active",
+          "firstFlight": 2006,
+          "totalHeight": 46.3,
+          "coreDiameter": 2.95,
+          "liftoffMass": 312000,
+          "payloadLEO": 8200,
+          "payloadGTO": 3250,
+          "numStages": 3,
+          "fairingDiameter": 4.11,
+          "fairingLength": 11.4,
+          "boosters": {
+            "count": 4,
+            "name": "Block B/V/G/D",
+            "length": 19.6,
+            "diameter": 2.68,
+            "engineName": "RD-107A",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 1020,
+            "burnTime": 118
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Block A (Core)",
+              "length": 27.1,
+              "diameter": 2.95,
+              "engineName": "RD-108A",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 990,
+              "burnTime": 286
+            },
+            {
+              "stageNumber": 2,
+              "name": "Block I (Third Stage)",
+              "length": 6.7,
+              "diameter": 2.66,
+              "engineName": "RD-0124",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 294,
+              "burnTime": 300
+            }
+          ]
+        },
+        {
+          "id": "soyuz-2-1v",
+          "name": "Soyuz-2.1v",
+          "status": "active",
+          "firstFlight": 2013,
+          "totalHeight": 44.0,
+          "coreDiameter": 2.95,
+          "liftoffMass": 160000,
+          "payloadLEO": 2850,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 3.0,
+          "fairingLength": 8.3,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Block A (Core)",
+              "length": 27.1,
+              "diameter": 2.95,
+              "engineName": "NK-33A",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 1680,
+              "burnTime": 215
+            },
+            {
+              "stageNumber": 2,
+              "name": "Block I (Upper Stage)",
+              "length": 6.7,
+              "diameter": 2.66,
+              "engineName": "RD-0110R",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 298,
+              "burnTime": 250
+            }
+          ],
+          "notes": "No strap-on boosters, lighter variant"
+        },
+        {
+          "id": "proton-m",
+          "name": "Proton-M",
+          "status": "active",
+          "firstFlight": 2001,
+          "totalHeight": 58.2,
+          "coreDiameter": 7.4,
+          "liftoffMass": 705000,
+          "payloadLEO": 23000,
+          "payloadGTO": 6920,
+          "numStages": 4,
+          "fairingDiameter": 4.35,
+          "fairingLength": 15.25,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 21.2,
+              "diameter": 7.4,
+              "engineName": "RD-275M",
+              "engineCount": 6,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 10470,
+              "burnTime": 124,
+              "notes": "6 engines on 6 outrigger tanks around central second stage"
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 14.0,
+              "diameter": 4.15,
+              "engineName": "RD-0210/0211",
+              "engineCount": 4,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 2400,
+              "burnTime": 206
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage",
+              "length": 4.11,
+              "diameter": 4.15,
+              "engineName": "RD-0212",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 613,
+              "burnTime": 238
+            },
+            {
+              "stageNumber": 4,
+              "name": "Briz-M Upper Stage",
+              "length": 2.6,
+              "diameter": 4.0,
+              "engineName": "S5.98M",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 19.62,
+              "burnTime": 3240,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "angara-a5",
+          "name": "Angara A5",
+          "status": "active",
+          "firstFlight": 2014,
+          "totalHeight": 55.4,
+          "coreDiameter": 2.9,
+          "liftoffMass": 773000,
+          "payloadLEO": 24500,
+          "payloadGTO": 7500,
+          "numStages": 3,
+          "fairingDiameter": 4.35,
+          "fairingLength": 14.0,
+          "boosters": {
+            "count": 4,
+            "name": "URM-1 (Universal Rocket Module)",
+            "length": 25.1,
+            "diameter": 2.9,
+            "engineName": "RD-191",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 2090,
+            "burnTime": 214
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "URM-1 Core",
+              "length": 25.1,
+              "diameter": 2.9,
+              "engineName": "RD-191",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 2090,
+              "burnTime": 325
+            },
+            {
+              "stageNumber": 2,
+              "name": "URM-2",
+              "length": 8.8,
+              "diameter": 3.6,
+              "engineName": "RD-0124A",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 294,
+              "burnTime": 410
+            },
+            {
+              "stageNumber": 3,
+              "name": "Briz-M or KVTK",
+              "length": 2.6,
+              "diameter": 4.0,
+              "engineName": "S5.98M",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 19.62,
+              "burnTime": 3240,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "energia",
+          "name": "Energia",
+          "status": "retired",
+          "firstFlight": 1987,
+          "lastFlight": 1988,
+          "totalHeight": 58.8,
+          "coreDiameter": 7.75,
+          "liftoffMass": 2400000,
+          "payloadLEO": 100000,
+          "payloadGTO": null,
+          "numStages": 2,
+          "boosters": {
+            "count": 4,
+            "name": "Block-A Strap-on",
+            "length": 38.3,
+            "diameter": 3.9,
+            "engineName": "RD-170",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 7904,
+            "burnTime": 145
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core (Block Ts)",
+              "length": 58.8,
+              "diameter": 7.75,
+              "engineName": "RD-0120",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 7760,
+              "burnTime": 480
+            }
+          ],
+          "notes": "Side-mounted payload. Could carry Buran shuttle or Polyus."
+        }
+      ]
+    },
+    {
+      "id": "cnsa",
+      "name": "China National Space Administration (CNSA / CASC)",
+      "country": "China",
+      "rockets": [
+        {
+          "id": "long-march-2d",
+          "name": "Long March 2D (CZ-2D)",
+          "status": "active",
+          "firstFlight": 1992,
+          "totalHeight": 41.06,
+          "coreDiameter": 3.35,
+          "liftoffMass": 232250,
+          "payloadLEO": 3500,
+          "payloadSSO": 1300,
+          "payloadGTO": null,
+          "numStages": 2,
+          "fairingDiameter": 3.35,
+          "fairingLength": 6.98,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 27.91,
+              "diameter": 3.35,
+              "engineName": "YF-21C",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 2962,
+              "burnTime": 170
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 7.56,
+              "diameter": 3.35,
+              "engineName": "YF-24E",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 742,
+              "burnTime": 300
+            }
+          ]
+        },
+        {
+          "id": "long-march-3b",
+          "name": "Long March 3B/E (CZ-3B/E)",
+          "status": "active",
+          "firstFlight": 1996,
+          "totalHeight": 56.33,
+          "coreDiameter": 3.35,
+          "liftoffMass": 458970,
+          "payloadLEO": 11500,
+          "payloadGTO": 5500,
+          "numStages": 3,
+          "fairingDiameter": 4.2,
+          "fairingLength": 9.56,
+          "boosters": {
+            "count": 4,
+            "name": "Liquid Strap-on Booster",
+            "length": 16.1,
+            "diameter": 2.25,
+            "engineName": "YF-25",
+            "engineCount": 1,
+            "propellantType": "liquid (UDMH/N2O4)",
+            "thrustPerBooster": 740.4,
+            "burnTime": 130
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 23.27,
+              "diameter": 3.35,
+              "engineName": "YF-21C",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 2962,
+              "burnTime": 155
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.92,
+              "diameter": 3.35,
+              "engineName": "YF-24E",
+              "engineCount": 1,
+              "propellantType": "liquid (UDMH/N2O4)",
+              "thrustVacuum": 742,
+              "burnTime": 185
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage (Cryogenic)",
+              "length": 12.38,
+              "diameter": 3.0,
+              "engineName": "YF-75",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 156.9,
+              "burnTime": 480
+            }
+          ]
+        },
+        {
+          "id": "long-march-5",
+          "name": "Long March 5 (CZ-5)",
+          "status": "active",
+          "firstFlight": 2016,
+          "totalHeight": 56.97,
+          "coreDiameter": 5.0,
+          "liftoffMass": 867000,
+          "payloadLEO": 25000,
+          "payloadGTO": 14000,
+          "numStages": 2,
+          "fairingDiameter": 5.2,
+          "fairingLength": 12.267,
+          "boosters": {
+            "count": 4,
+            "name": "3.35m Liquid Booster",
+            "length": 27.6,
+            "diameter": 3.35,
+            "engineName": "YF-100",
+            "engineCount": 2,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 2400,
+            "burnTime": 178
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 31.0,
+              "diameter": 5.0,
+              "engineName": "YF-77",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1420,
+              "burnTime": 480
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.0,
+              "diameter": 5.0,
+              "engineName": "YF-75D",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 176.5,
+              "burnTime": 700,
+              "restartable": true
+            }
+          ]
+        },
+        {
+          "id": "long-march-5b",
+          "name": "Long March 5B (CZ-5B)",
+          "status": "active",
+          "firstFlight": 2020,
+          "totalHeight": 53.66,
+          "coreDiameter": 5.0,
+          "liftoffMass": 849000,
+          "payloadLEO": 25000,
+          "payloadGTO": null,
+          "numStages": 1,
+          "fairingDiameter": 5.2,
+          "fairingLength": 20.5,
+          "boosters": {
+            "count": 4,
+            "name": "3.35m Liquid Booster",
+            "length": 27.6,
+            "diameter": 3.35,
+            "engineName": "YF-100",
+            "engineCount": 2,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 2400,
+            "burnTime": 178
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage (direct insertion)",
+              "length": 33.0,
+              "diameter": 5.0,
+              "engineName": "YF-77",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1420,
+              "burnTime": 490
+            }
+          ],
+          "notes": "Single-stage-to-orbit variant for LEO space station modules"
+        },
+        {
+          "id": "long-march-7",
+          "name": "Long March 7 (CZ-7)",
+          "status": "active",
+          "firstFlight": 2016,
+          "totalHeight": 53.1,
+          "coreDiameter": 3.35,
+          "liftoffMass": 597000,
+          "payloadLEO": 13500,
+          "payloadGTO": 7000,
+          "numStages": 2,
+          "fairingDiameter": 4.2,
+          "fairingLength": 10.0,
+          "boosters": {
+            "count": 4,
+            "name": "2.25m Kerosene Booster",
+            "length": 27.0,
+            "diameter": 2.25,
+            "engineName": "YF-100",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 1200,
+            "burnTime": 174
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 26.28,
+              "diameter": 3.35,
+              "engineName": "YF-100",
+              "engineCount": 2,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 2400,
+              "burnTime": 180
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 12.0,
+              "diameter": 3.35,
+              "engineName": "YF-115",
+              "engineCount": 4,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 720,
+              "burnTime": 410
+            }
+          ]
+        },
+        {
+          "id": "long-march-8",
+          "name": "Long March 8 (CZ-8)",
+          "status": "active",
+          "firstFlight": 2020,
+          "totalHeight": 50.3,
+          "coreDiameter": 3.35,
+          "liftoffMass": 356000,
+          "payloadLEO": 8100,
+          "payloadSSO": 5000,
+          "payloadGTO": 2800,
+          "numStages": 2,
+          "fairingDiameter": 4.2,
+          "fairingLength": 8.2,
+          "boosters": {
+            "count": 2,
+            "name": "2.25m Kerosene Booster",
+            "length": 27.0,
+            "diameter": 2.25,
+            "engineName": "YF-100",
+            "engineCount": 1,
+            "propellantType": "liquid (LOX/Kerosene)",
+            "thrustPerBooster": 1200,
+            "burnTime": 174
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage (from CZ-7)",
+              "length": 26.28,
+              "diameter": 3.35,
+              "engineName": "YF-100",
+              "engineCount": 2,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 2400,
+              "burnTime": 180
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage (from CZ-3A)",
+              "length": 12.38,
+              "diameter": 3.0,
+              "engineName": "YF-75",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 156.9,
+              "burnTime": 480
+            }
+          ],
+          "notes": "CZ-8 Y2 variant has no boosters (medium-lift reusable)"
+        },
+        {
+          "id": "long-march-11",
+          "name": "Long March 11 (CZ-11)",
+          "status": "active",
+          "firstFlight": 2015,
+          "totalHeight": 20.8,
+          "coreDiameter": 2.0,
+          "liftoffMass": 58000,
+          "payloadLEO": 700,
+          "payloadSSO": 350,
+          "payloadGTO": null,
+          "numStages": 4,
+          "fairingDiameter": 1.6,
+          "fairingLength": 4.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 7.4,
+              "diameter": 2.0,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 1200,
+              "burnTime": 60
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 5.0,
+              "diameter": 2.0,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 300,
+              "burnTime": 65
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage",
+              "length": 2.5,
+              "diameter": 1.4,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 100,
+              "burnTime": 55
+            },
+            {
+              "stageNumber": 4,
+              "name": "Fourth Stage",
+              "length": 1.2,
+              "diameter": 1.0,
+              "engineName": "Solid Motor / Liquid trim",
+              "engineCount": 1,
+              "propellantType": "solid + liquid trim",
+              "thrustVacuum": 15,
+              "burnTime": 25
+            }
+          ],
+          "notes": "Can be sea-launched from ship platform"
+        },
+        {
+          "id": "long-march-9",
+          "name": "Long March 9 (CZ-9)",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 110.0,
+          "coreDiameter": 10.0,
+          "liftoffMass": 4140000,
+          "payloadLEO": 150000,
+          "payloadTLI": 50000,
+          "payloadGTO": 70000,
+          "numStages": 3,
+          "fairingDiameter": 10.0,
+          "fairingLength": 28.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "Core Stage",
+              "length": 40.0,
+              "diameter": 10.0,
+              "engineName": "YF-130",
+              "engineCount": 16,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 76800,
+              "burnTime": 170
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 25.0,
+              "diameter": 10.0,
+              "engineName": "YF-90",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 2600,
+              "burnTime": 500
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage",
+              "length": 15.0,
+              "diameter": 7.5,
+              "engineName": "YF-75E",
+              "engineCount": 4,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 400,
+              "burnTime": 700
+            }
+          ],
+          "notes": "China's super heavy-lift. Revised 2023 design without boosters (kerolox-based first stage). Specifications are projected."
+        }
+      ]
+    },
+    {
+      "id": "jaxa",
+      "name": "Japan Aerospace Exploration Agency (JAXA)",
+      "country": "Japan",
+      "rockets": [
+        {
+          "id": "h-iia",
+          "name": "H-IIA",
+          "status": "active",
+          "firstFlight": 2001,
+          "totalHeight": 53.0,
+          "coreDiameter": 4.0,
+          "liftoffMass": 445000,
+          "payloadLEO": 10000,
+          "payloadGTO": 6000,
+          "numStages": 2,
+          "fairingDiameter": 4.07,
+          "fairingLength": 12.0,
+          "boosters": {
+            "count": "2 (H-IIA 202) or 4 (H-IIA 204)",
+            "name": "SRB-A3",
+            "length": 15.2,
+            "diameter": 2.5,
+            "engineName": "SRB-A3",
+            "propellantType": "solid (HTPB/AP/Al)",
+            "thrustPerBooster": 2305,
+            "burnTime": 100
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 37.2,
+              "diameter": 4.0,
+              "engineName": "LE-7A",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 1098,
+              "burnTime": 390
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 9.2,
+              "diameter": 4.0,
+              "engineName": "LE-5B-3",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 137,
+              "burnTime": 534
+            }
+          ]
+        },
+        {
+          "id": "h-iib",
+          "name": "H-IIB",
+          "status": "retired",
+          "firstFlight": 2009,
+          "lastFlight": 2020,
+          "totalHeight": 56.6,
+          "coreDiameter": 5.2,
+          "liftoffMass": 531000,
+          "payloadLEO": 16500,
+          "payloadGTO": 8000,
+          "numStages": 2,
+          "fairingDiameter": 5.1,
+          "fairingLength": 15.0,
+          "boosters": {
+            "count": 4,
+            "name": "SRB-A",
+            "length": 15.2,
+            "diameter": 2.5,
+            "engineName": "SRB-A",
+            "propellantType": "solid (HTPB/AP/Al)",
+            "thrustPerBooster": 2305,
+            "burnTime": 114
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 38.2,
+              "diameter": 5.2,
+              "engineName": "LE-7A",
+              "engineCount": 2,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 2196,
+              "burnTime": 352
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 9.2,
+              "diameter": 4.0,
+              "engineName": "LE-5B-2",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 137,
+              "burnTime": 499
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "name": "H3",
+          "status": "active",
+          "firstFlight": 2024,
+          "totalHeight": 63.0,
+          "coreDiameter": 5.2,
+          "liftoffMass": 574000,
+          "payloadLEO": 16500,
+          "payloadGTO": 6500,
+          "numStages": 2,
+          "fairingDiameter": 5.2,
+          "fairingLength": 16.4,
+          "boosters": {
+            "count": "0 or 2 (configurable: H3-30, H3-22, H3-24)",
+            "name": "SRB-3",
+            "length": 14.6,
+            "diameter": 2.5,
+            "engineName": "SRB-3",
+            "propellantType": "solid (HTPB/AP/Al)",
+            "thrustPerBooster": 2158,
+            "burnTime": 105
+          },
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 37.0,
+              "diameter": 5.2,
+              "engineName": "LE-9",
+              "engineCount": "2 (H3-2x) or 3 (H3-3x)",
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustPerEngine": 1471,
+              "burnTime": 380
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 10.7,
+              "diameter": 5.2,
+              "engineName": "LE-5B-3",
+              "engineCount": 1,
+              "propellantType": "cryogenic (LOX/LH2)",
+              "thrustVacuum": 137,
+              "burnTime": 540
+            }
+          ]
+        },
+        {
+          "id": "epsilon",
+          "name": "Epsilon",
+          "status": "retired",
+          "firstFlight": 2013,
+          "lastFlight": 2022,
+          "totalHeight": 26.0,
+          "coreDiameter": 2.6,
+          "liftoffMass": 95600,
+          "payloadLEO": 1200,
+          "payloadSSO": 590,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 2.6,
+          "fairingLength": 8.5,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "SRB-A3",
+              "length": 11.7,
+              "diameter": 2.5,
+              "engineName": "SRB-A3",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB)",
+              "thrustVacuum": 2305,
+              "burnTime": 116
+            },
+            {
+              "stageNumber": 2,
+              "name": "M-35",
+              "length": 3.23,
+              "diameter": 2.2,
+              "engineName": "M-35",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 445,
+              "burnTime": 105
+            },
+            {
+              "stageNumber": 3,
+              "name": "KM-V2b",
+              "length": 2.85,
+              "diameter": 1.4,
+              "engineName": "KM-V2b",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 100,
+              "burnTime": 90
+            }
+          ]
+        },
+        {
+          "id": "epsilon-s",
+          "name": "Epsilon S",
+          "status": "development",
+          "firstFlight": null,
+          "totalHeight": 27.0,
+          "coreDiameter": 2.6,
+          "liftoffMass": 96000,
+          "payloadLEO": 1400,
+          "payloadSSO": 600,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 2.6,
+          "fairingLength": 8.5,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "SRB-3 (from H3)",
+              "length": 14.6,
+              "diameter": 2.5,
+              "engineName": "SRB-3",
+              "engineCount": 1,
+              "propellantType": "solid (HTPB/AP/Al)",
+              "thrustVacuum": 2158,
+              "burnTime": 105
+            },
+            {
+              "stageNumber": 2,
+              "name": "E-21",
+              "length": 3.5,
+              "diameter": 2.2,
+              "engineName": "E-21",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 450,
+              "burnTime": 110
+            },
+            {
+              "stageNumber": 3,
+              "name": "E-31",
+              "length": 2.5,
+              "diameter": 1.4,
+              "engineName": "E-31",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 100,
+              "burnTime": 90
+            }
+          ],
+          "notes": "Ground test failure in 2023 led to delay"
+        }
+      ]
+    },
+    {
+      "id": "kari",
+      "name": "Korea Aerospace Research Institute (KARI)",
+      "country": "South Korea",
+      "rockets": [
+        {
+          "id": "kslv-2-nuri",
+          "name": "KSLV-II Nuri",
+          "status": "active",
+          "firstFlight": 2021,
+          "totalHeight": 47.2,
+          "coreDiameter": 3.5,
+          "liftoffMass": 200000,
+          "payloadLEO": 2600,
+          "payloadSSO": 1500,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 2.6,
+          "fairingLength": 7.5,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 24.8,
+              "diameter": 3.5,
+              "engineName": "KRE-075",
+              "engineCount": 4,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 3000,
+              "burnTime": 127
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 13.5,
+              "diameter": 2.6,
+              "engineName": "KRE-075 (vacuum)",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 788,
+              "burnTime": 144
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage",
+              "length": 5.0,
+              "diameter": 2.6,
+              "engineName": "KRE-007",
+              "engineCount": 1,
+              "propellantType": "liquid (LOX/Kerosene)",
+              "thrustVacuum": 69,
+              "burnTime": 521
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iai",
+      "name": "Israel Aerospace Industries (IAI)",
+      "country": "Israel",
+      "rockets": [
+        {
+          "id": "shavit",
+          "name": "Shavit (Shavit-2)",
+          "status": "active",
+          "firstFlight": 1988,
+          "totalHeight": 21.0,
+          "coreDiameter": 1.35,
+          "liftoffMass": 30000,
+          "payloadLEO": 350,
+          "payloadRetrograde": 225,
+          "payloadGTO": null,
+          "numStages": 3,
+          "fairingDiameter": 1.35,
+          "fairingLength": 3.0,
+          "boosters": null,
+          "stages": [
+            {
+              "stageNumber": 1,
+              "name": "First Stage",
+              "length": 6.7,
+              "diameter": 1.35,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 770,
+              "burnTime": 52
+            },
+            {
+              "stageNumber": 2,
+              "name": "Second Stage",
+              "length": 5.3,
+              "diameter": 1.35,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 600,
+              "burnTime": 55
+            },
+            {
+              "stageNumber": 3,
+              "name": "Third Stage",
+              "length": 2.8,
+              "diameter": 1.35,
+              "engineName": "Solid Motor",
+              "engineCount": 1,
+              "propellantType": "solid",
+              "thrustVacuum": 58,
+              "burnTime": 64
+            }
+          ],
+          "notes": "Launched westward (retrograde) due to geopolitical constraints, reducing payload capacity"
+        }
+      ]
+    }
+  ]
+}
