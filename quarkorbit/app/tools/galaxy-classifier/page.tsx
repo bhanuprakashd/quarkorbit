@@ -445,7 +445,7 @@ export default function GalaxyClassifierPage() {
                         Spiral Arms
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 600 }}>
-                        {classification.spiral_arms || 'N/A'}
+                        {(classification as any).spiral_arms ?? (classification as any).spiral_structure ?? (classification as any).spiralArms ?? 'N/A'}
                       </div>
                     </div>
                     <div style={{
@@ -456,7 +456,7 @@ export default function GalaxyClassifierPage() {
                         Bar
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 600 }}>
-                        {typeof classification.bar === 'boolean' ? (classification.bar ? 'Yes' : 'No') : (classification.bar || 'N/A')}
+                        {(() => { const b = (classification as any).bar ?? (classification as any).bar_structure ?? (classification as any).barred; if (typeof b === 'boolean') return b ? 'Yes' : 'No'; return b || 'N/A'; })()}
                       </div>
                     </div>
                     <div style={{
@@ -467,7 +467,7 @@ export default function GalaxyClassifierPage() {
                         Bulge
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 600 }}>
-                        {classification.bulge_prominence || 'N/A'}
+                        {(classification as any).bulge_prominence ?? (classification as any).bulge ?? (classification as any).bulge_size ?? 'N/A'}
                       </div>
                     </div>
                   </div>
@@ -502,7 +502,7 @@ export default function GalaxyClassifierPage() {
                         Confidence
                       </span>
                       <span style={{ fontSize: '13px', fontWeight: 700, color: accent }}>
-                        {Math.round(classification.confidence * 100)}%
+                        {Math.round((classification.confidence ?? 0) * 100)}%
                       </span>
                     </div>
                     <div style={{
@@ -510,7 +510,7 @@ export default function GalaxyClassifierPage() {
                       background: 'var(--bg-secondary)',
                     }}>
                       <div style={{
-                        width: `${classification.confidence * 100}%`, height: '100%',
+                        width: `${(classification.confidence ?? 0) * 100}%`, height: '100%',
                         borderRadius: '4px', background: accent,
                         transition: 'width 0.6s ease-out',
                       }} />

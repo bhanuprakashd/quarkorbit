@@ -228,12 +228,17 @@ def _fallback_classify(name: str) -> dict:
             morph = "spiral" if "S" in hubble and "E" not in hubble[:2] else (
                 "elliptical" if hubble.startswith("E") else "irregular" if "I" in hubble else "unknown"
             )
+            has_bar = "SB" in hubble or "(s)" in hubble
+            is_spiral = morph == "spiral"
             return {
                 "hubble_type": hubble,
                 "morphology": morph,
                 "features": [],
+                "bar": has_bar,
+                "spiral_arms": "prominent" if is_spiral else "none",
+                "bulge_prominence": "dominant" if morph == "elliptical" else ("moderate" if is_spiral else "none"),
                 "notes": f"Classification from catalog data for {g.get('common', name)}",
                 "confidence": 0.9,
                 "source": "catalog",
             }
-    return {"hubble_type": "Unknown", "morphology": "unknown", "features": [], "notes": "No catalog data available", "confidence": 0, "source": "none"}
+    return {"hubble_type": "Unknown", "morphology": "unknown", "features": [], "bar": False, "spiral_arms": "unknown", "bulge_prominence": "unknown", "notes": "No catalog data available", "confidence": 0, "source": "none"}
