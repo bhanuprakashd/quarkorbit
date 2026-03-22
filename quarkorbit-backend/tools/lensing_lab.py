@@ -206,11 +206,10 @@ def _calculate_lensing_physics(
 async def _fetch_simbad_lenses(client: httpx.AsyncClient) -> list[dict]:
     """Fetch known gravitational lens systems from SIMBAD TAP."""
     query = (
-        "SELECT TOP 60 main_id, ra, dec, otype_txt, rvz_redshift, flux_V "
+        "SELECT TOP 60 main_id, ra, dec, otype_txt, rvz_redshift "
         "FROM basic "
-        "WHERE (otype_txt LIKE '%GravLens%' OR otype_txt LIKE '%LensedImage%' "
-        "OR otype_txt LIKE '%GravLensSystem%') "
-        "ORDER BY flux_V ASC"
+        "WHERE (otype = 'GrL' OR otype = 'LeG' OR otype = 'LeI' OR otype = 'LeQ') "
+        "ORDER BY ra"
     )
     try:
         resp = await client.get(
@@ -221,7 +220,7 @@ async def _fetch_simbad_lenses(client: httpx.AsyncClient) -> list[dict]:
                 "format": "json",
                 "query": query,
             },
-            timeout=20.0,
+            timeout=15.0,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -236,7 +235,6 @@ async def _fetch_simbad_lenses(client: httpx.AsyncClient) -> list[dict]:
             dec = _safe_float(rec.get("dec"))
             z = _safe_float(rec.get("rvz_redshift"))
             otype = _safe_str(rec.get("otype_txt"), "GravLens")
-            flux_v = _safe_float(rec.get("flux_v"))
 
             if not name:
                 continue
@@ -247,7 +245,6 @@ async def _fetch_simbad_lenses(client: httpx.AsyncClient) -> list[dict]:
                 "dec": round(dec, 4) if dec is not None else None,
                 "type": otype,
                 "redshift": round(z, 6) if z is not None else None,
-                "apparent_mag_v": round(flux_v, 2) if flux_v is not None else None,
                 "einstein_radius_arcsec": None,
                 "einstein_radius_kpc": None,
                 "source": "SIMBAD",

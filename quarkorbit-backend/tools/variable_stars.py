@@ -22,13 +22,11 @@ AAVSO_BASE = "https://www.aavso.org/vsx/index.php"
 SIMBAD_TAP = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
 
 SIMBAD_VAR_QUERY = (
-    "SELECT TOP 100 main_id, ra, dec, otype_txt, sp_type, flux_V, flux_B "
+    "SELECT TOP 100 main_id, ra, dec, otype_txt, sp_type "
     "FROM basic "
-    "WHERE (otype_txt LIKE '%Cepheid%' OR otype_txt LIKE '%RR Lyr%' "
-    "OR otype_txt LIKE '%Mira%' OR otype_txt LIKE '%eclipsing%' "
-    "OR otype_txt LIKE '%delta Sct%') "
-    "AND flux_V IS NOT NULL "
-    "ORDER BY flux_V ASC"
+    "WHERE (otype = 'Ce*' OR otype = 'Mira' OR otype = 'RR*' "
+    "OR otype = 'EB*' OR otype = 'dS*') "
+    "ORDER BY ra"
 )
 
 # ── Category classification ──────────────────────────────────────────
@@ -252,7 +250,7 @@ async def _fetch_simbad_variables(client: httpx.AsyncClient) -> list[dict]:
             "lang": "adql",
             "format": "json",
             "query": SIMBAD_VAR_QUERY,
-        })
+        }, timeout=15.0)
         resp.raise_for_status()
         data = resp.json()
         rows = data.get("data", [])
@@ -265,32 +263,26 @@ async def _fetch_simbad_variables(client: httpx.AsyncClient) -> list[dict]:
             ra = _safe_float(rec.get("ra"))
             dec = _safe_float(rec.get("dec"))
             otype = _safe_str(rec.get("otype_txt"))
-            flux_v = _safe_float(rec.get("flux_V"))
-            flux_b = _safe_float(rec.get("flux_B"))
             spectral = _safe_str(rec.get("sp_type"))
 
             # Determine category from SIMBAD otype
             category = "Unknown"
             var_type = otype
-            if "Cepheid" in otype:
+            if "Cepheid" in otype or "Ce*" in otype:
                 category = "Pulsating"
                 var_type = "CEP"
-            elif "RR Lyr" in otype:
+            elif "RR Lyr" in otype or "RR*" in otype:
                 category = "Pulsating"
                 var_type = "RRAB"
             elif "Mira" in otype:
                 category = "Pulsating"
                 var_type = "M"
-            elif "eclipsing" in otype.lower():
+            elif "eclipsing" in otype.lower() or "EB*" in otype:
                 category = "Eclipsing"
                 var_type = "EA"
-            elif "delta Sct" in otype or "dSct" in otype:
+            elif "delta Sct" in otype or "dSct" in otype or "dS*" in otype:
                 category = "Pulsating"
                 var_type = "DSCT"
-
-            amplitude = None
-            if flux_v is not None and flux_b is not None:
-                amplitude = abs(flux_b - flux_v)
 
             results.append({
                 "name": name,
@@ -301,9 +293,9 @@ async def _fetch_simbad_variables(client: httpx.AsyncClient) -> list[dict]:
                 "dec_str": None,
                 "variability_type": var_type,
                 "category": category,
-                "max_mag": flux_v,
+                "max_mag": None,
                 "min_mag": None,
-                "amplitude": round(amplitude, 3) if amplitude is not None else None,
+                "amplitude": None,
                 "period_days": None,
                 "frequency_cpd": None,
                 "spectral_type": spectral,

@@ -164,74 +164,117 @@ def _compute_physics(period: float | None, pdot: float | None, dist_kpc: float |
 
 
 def _parse_atnf_html(html_text: str) -> list[dict]:
-    """Parse the ATNF HTML response to extract pulsar data from <pre> block."""
+    """Parse the ATNF HTML response to extract pulsar data from <pre> block.
+
+    The ATNF response embeds ``<a href="...">ref</a>&nbsp`` reference tags
+    between data values.  We strip all HTML first, then parse the remaining
+    tokens by pattern-matching (pulsar names start with J/B, numbers are
+    identified by regex, etc.).
+    """
     pulsars = []
 
     # Find the <pre> block containing tabular data
     pre_match = re.search(r"<pre[^>]*>(.*?)</pre>", html_text, re.DOTALL)
     if not pre_match:
-        # Try finding data after the header line
-        pre_match = re.search(r"(#{1,3}\s+NAME.*?)(?:<|$)", html_text, re.DOTALL)
-        if not pre_match:
-            print("[pulsar_lab] No <pre> block found in ATNF response")
-            return pulsars
+        print("[pulsar_lab] No <pre> block found in ATNF response")
+        return pulsars
 
     pre_text = pre_match.group(1)
-    lines = pre_text.strip().split("\n")
 
-    # Find data lines — they start with a number (row index)
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        # Skip header, separator, and comment lines
-        if line.startswith("#") or line.startswith("-") or line.startswith("NAME"):
+    for line in pre_text.split("\n"):
+        # Strip ALL HTML tags and &nbsp entities
+        clean = re.sub(r"<[^>]+>", " ", line).replace("&nbsp", " ").replace("&amp;", "&")
+        clean = re.sub(r"\s+", " ", clean).strip()
+
+        if not clean:
             continue
 
-        # Data lines typically start with a number
-        parts = line.split()
-        if len(parts) < 4:
+        # Skip separator lines
+        if clean.startswith("-"):
             continue
 
-        # Check if first element is a row number
-        try:
-            int(parts[0])
-            offset = 1  # Skip the row index
-        except ValueError:
-            offset = 0  # No row index
-
-        if len(parts) < offset + 3:
+        # Skip header / comment / unit lines
+        if clean.startswith("#"):
+            continue
+        if any(tok in clean for tok in ("(s)", "(cm", "(mJy)", "(Yr)", "(G)", "(kpc)", "NAME", "PSRJ")):
             continue
 
-        try:
-            name = _safe_str(parts[offset]) if len(parts) > offset else ""
-            jname = _safe_str(parts[offset + 1]) if len(parts) > offset + 1 else ""
-            period = _safe_float(parts[offset + 2]) if len(parts) > offset + 2 else None
-            pdot = _safe_float(parts[offset + 3]) if len(parts) > offset + 3 else None
-            dm = _safe_float(parts[offset + 4]) if len(parts) > offset + 4 else None
-            s1400 = _safe_float(parts[offset + 5]) if len(parts) > offset + 5 else None
-            age = _safe_float(parts[offset + 6]) if len(parts) > offset + 6 else None
-            bsurf = _safe_float(parts[offset + 7]) if len(parts) > offset + 7 else None
-            type_str = _safe_str(parts[offset + 8]) if len(parts) > offset + 8 else ""
-            dist = _safe_float(parts[offset + 9]) if len(parts) > offset + 9 else None
-
-            if not jname and not name:
-                continue
-
-            pulsars.append({
-                "name": name,
-                "jname": jname,
-                "period_s": period,
-                "period_derivative": pdot,
-                "dm": dm,
-                "flux_1400_mjy": s1400,
-                "catalog_age_yr": age,
-                "catalog_bsurf": bsurf,
-                "type_str": type_str,
-                "distance_kpc": dist,
-            })
-        except (IndexError, ValueError):
+        parts = clean.split()
+        if not parts or not parts[0].isdigit():
             continue
+
+        # ── Identify pulsar names (tokens starting with J or B + digits) ──
+        pulsar_names: list[str] = []
+        for token in parts[1:]:
+            if re.match(r"^[BJ]\d{4}[+-]\d", token):
+                pulsar_names.append(token)
+
+        if len(pulsar_names) >= 2:
+            name = pulsar_names[0]
+            jname = pulsar_names[1]
+        elif len(pulsar_names) == 1:
+            name = pulsar_names[0]
+            jname = pulsar_names[0]
+        else:
+            continue  # can't identify pulsar
+
+        # ── Collect all numeric tokens (preserving order) ─────────────────
+        numbers: list[float | None] = []
+        for token in parts:
+            if token == "*":
+                numbers.append(None)
+            elif re.match(r"^-?[\d.]+([eEdD][+-]?\d+)?$", token) and not re.match(r"^[BJ]\d", token):
+                val = _safe_float(token)
+                if val is not None:
+                    numbers.append(val)
+
+        # First number is the row index — skip it
+        nums = numbers[1:] if numbers else []
+
+        # Assign by position — the ATNF column order after stripping refs is:
+        # P0, P0_err, P1, P1_err, DM, DM_err, S1400, S1400_err, AGE, BSURF, DIST
+        # (each "err" is a single integer token that also parses as a number)
+        p0 = nums[0] if len(nums) > 0 else None
+        p1 = nums[2] if len(nums) > 2 else None     # skip P0_err
+        dm = nums[4] if len(nums) > 4 else None      # skip P1_err
+        s1400 = nums[6] if len(nums) > 6 else None   # skip DM_err
+
+        # Last number is DIST
+        dist = nums[-1] if len(nums) >= 1 else None
+
+        # AGE and BSURF are the two numbers before DIST (after S1400_err)
+        age = None
+        bsurf = None
+        if len(nums) >= 3:
+            bsurf_candidate = nums[-2]
+            age_candidate = nums[-3]
+            if age_candidate is not None and age_candidate > 100:
+                age = age_candidate
+            if bsurf_candidate is not None and bsurf_candidate > 1e6:
+                bsurf = bsurf_candidate
+
+        # ── Detect TYPE from non-numeric, non-name tokens ─────────────────
+        type_keywords = ("HE", "NRAD", "RRAT", "AXP", "SGR", "BINARY", "GRP", "SNR")
+        ptype_parts: list[str] = []
+        for token in parts:
+            upper = token.upper().strip("[](),")
+            for kw in type_keywords:
+                if kw in upper and not token[0].isdigit():
+                    ptype_parts.append(kw)
+        type_str = ",".join(ptype_parts) if ptype_parts else ""
+
+        pulsars.append({
+            "name": name,
+            "jname": jname,
+            "period_s": p0,
+            "period_derivative": p1,
+            "dm": dm,
+            "flux_1400_mjy": s1400,
+            "catalog_age_yr": age,
+            "catalog_bsurf": bsurf,
+            "type_str": type_str,
+            "distance_kpc": dist,
+        })
 
     return pulsars
 

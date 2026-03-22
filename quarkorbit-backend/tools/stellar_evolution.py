@@ -207,10 +207,6 @@ def _process_star(rec: dict) -> dict:
     dec = _safe_float(rec.get("dec"))
     sp_type = _safe_str(rec.get("sp_type"))
     plx = _safe_float(rec.get("plx_value"))
-    flux_v = _safe_float(rec.get("flux_v"))
-    flux_b = _safe_float(rec.get("flux_b"))
-    flux_j = _safe_float(rec.get("flux_j"))
-    flux_k = _safe_float(rec.get("flux_k"))
     rv = _safe_float(rec.get("rvz_radvel"))
 
     # Distance from parallax
@@ -218,24 +214,32 @@ def _process_star(rec: dict) -> dict:
     if plx is not None and plx > 0:
         distance_pc = 1000.0 / plx
 
-    # Absolute magnitude
-    abs_mag = None
-    if flux_v is not None and distance_pc is not None and distance_pc > 0:
-        abs_mag = flux_v - 5 * math.log10(distance_pc) + 5
-
-    # Luminosity relative to Sun
-    luminosity_solar = None
-    if abs_mag is not None:
-        luminosity_solar = 10 ** ((M_V_SUN - abs_mag) / 2.5)
-
-    # B-V color index
-    b_v = None
-    if flux_b is not None and flux_v is not None:
-        b_v = flux_b - flux_v
-
     # Temperature from spectral type
     sp_class = _parse_spectral_class(sp_type)
     temperature_k = _temperature_from_spectral(sp_type)
+
+    # Estimate luminosity from spectral type + luminosity class (no flux data available)
+    # Use Stefan-Boltzmann-based estimates from spectral class
+    lum_class = _parse_luminosity_class(sp_type)
+    luminosity_solar = None
+    abs_mag = None
+    b_v = None
+
+    # Estimate absolute magnitude from spectral type + luminosity class
+    _sp_abs_mag_v = {"O": -5.0, "B": -1.5, "A": 1.0, "F": 2.5, "G": 4.5, "K": 6.5, "M": 10.0}
+    if sp_class in _sp_abs_mag_v:
+        abs_mag = _sp_abs_mag_v[sp_class]
+        # Adjust for luminosity class
+        if lum_class in ("Ia", "Iab", "Ib", "I"):
+            abs_mag = min(abs_mag, -6.0)
+        elif lum_class == "II":
+            abs_mag = min(abs_mag, -3.0)
+        elif lum_class == "III":
+            abs_mag = min(abs_mag, -0.5)
+        elif lum_class == "IV":
+            abs_mag = min(abs_mag, abs_mag - 1.0)
+        # Luminosity from absolute magnitude
+        luminosity_solar = 10 ** ((M_V_SUN - abs_mag) / 2.5)
 
     # Mass estimate from luminosity (main sequence relation)
     mass_solar = None
@@ -256,7 +260,6 @@ def _process_star(rec: dict) -> dict:
         ms_lifetime_yr = (mass_solar ** (-2.5)) * 1e10
 
     # Evolutionary stage
-    lum_class = _parse_luminosity_class(sp_type)
     stage = _evolutionary_stage(lum_class, mass_solar, luminosity_solar)
 
     # Stellar fate
@@ -282,7 +285,7 @@ def _process_star(rec: dict) -> dict:
         "spectral_class": sp_class,
         "luminosity_class": lum_class or None,
         "distance_pc": round(distance_pc, 2) if distance_pc is not None else None,
-        "apparent_magnitude": round(flux_v, 2) if flux_v is not None else None,
+        "apparent_magnitude": None,
         "absolute_magnitude": round(abs_mag, 2) if abs_mag is not None else None,
         "luminosity_solar": round(luminosity_solar, 4) if luminosity_solar is not None else None,
         "temperature_k": round(temperature_k, 0) if temperature_k is not None else None,
@@ -306,11 +309,10 @@ def _process_star(rec: dict) -> dict:
 async def _fetch_simbad_stars(client: httpx.AsyncClient) -> list[dict]:
     """Fetch nearby stars with spectral types from SIMBAD TAP."""
     query = (
-        "SELECT TOP 100 main_id, ra, dec, sp_type, plx_value, "
-        "rvz_radvel, flux_V, flux_B, flux_J, flux_K "
+        "SELECT TOP 100 main_id, ra, dec, sp_type, plx_value, rvz_radvel "
         "FROM basic "
         "WHERE sp_type IS NOT NULL AND plx_value IS NOT NULL "
-        "AND plx_value > 0 AND flux_V IS NOT NULL "
+        "AND plx_value > 0 "
         "ORDER BY plx_value DESC"
     )
     try:
@@ -322,7 +324,7 @@ async def _fetch_simbad_stars(client: httpx.AsyncClient) -> list[dict]:
                 "format": "json",
                 "query": query,
             },
-            timeout=25.0,
+            timeout=15.0,
         )
         resp.raise_for_status()
         data = resp.json()

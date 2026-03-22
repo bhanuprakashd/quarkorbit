@@ -29,18 +29,16 @@ H0 = 70.0              # km/s/Mpc  (Hubble constant)
 SIMBAD_TAP = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
 
 XRAY_QUERY = (
-    "SELECT TOP 60 main_id, ra, dec, otype_txt, sp_type, rvz_radvel, "
-    "plx_value, flux_V, flux_B, flux_J "
+    "SELECT TOP 60 main_id, ra, dec, otype_txt, sp_type, rvz_radvel "
     "FROM basic "
-    "WHERE otype_txt LIKE '%X-ray%Bin%' AND flux_V IS NOT NULL "
-    "ORDER BY flux_V ASC"
+    "WHERE otype = 'XB*' "
+    "ORDER BY ra"
 )
 
 AGN_QUERY = (
-    "SELECT TOP 50 main_id, ra, dec, otype_txt, rvz_redshift, flux_V "
+    "SELECT TOP 50 main_id, ra, dec, otype_txt, rvz_redshift "
     "FROM basic "
-    "WHERE (otype_txt LIKE '%AGN%' OR otype_txt LIKE '%QSO%' "
-    "OR otype_txt LIKE '%Seyfert%') "
+    "WHERE (otype = 'QSO' OR otype = 'AGN' OR otype = 'Sy1' OR otype = 'Sy2') "
     "AND rvz_redshift IS NOT NULL "
     "ORDER BY rvz_redshift ASC"
 )
@@ -129,7 +127,7 @@ async def _fetch_xray_binaries(client: httpx.AsyncClient) -> list[dict]:
             "lang": "adql",
             "format": "json",
             "query": XRAY_QUERY,
-        })
+        }, timeout=15.0)
         resp.raise_for_status()
         data = resp.json()
         rows = data.get("data", [])
@@ -142,26 +140,12 @@ async def _fetch_xray_binaries(client: httpx.AsyncClient) -> list[dict]:
             ra = _safe_float(rec.get("ra"))
             dec = _safe_float(rec.get("dec"))
             otype = _safe_str(rec.get("otype_txt"))
-            flux_v = _safe_float(rec.get("flux_V"))
-            plx = _safe_float(rec.get("plx_value"))
 
             # Estimate mass: stellar BHs typically 5-20 M☉
-            # Use brightness as rough proxy: brighter = more massive companion
             mass_estimate = 10.0  # default
-            if flux_v is not None:
-                if flux_v < 8:
-                    mass_estimate = 15.0
-                elif flux_v < 12:
-                    mass_estimate = 10.0
-                else:
-                    mass_estimate = 7.0
 
-            # Distance from parallax
             distance_pc = None
             distance_mpc = None
-            if plx and plx > 0:
-                distance_pc = 1000.0 / plx
-                distance_mpc = distance_pc / 1e6
 
             physics = _compute_physics(mass_estimate)
 
@@ -182,7 +166,6 @@ async def _fetch_xray_binaries(client: httpx.AsyncClient) -> list[dict]:
                 "comparison": physics["comparison"],
                 "source": "SIMBAD",
                 "otype": otype,
-                "magnitude_v": flux_v,
                 "ai_analysis": None,
             })
         return results
@@ -274,7 +257,7 @@ async def _fetch_supermassive(client: httpx.AsyncClient) -> list[dict]:
             "lang": "adql",
             "format": "json",
             "query": AGN_QUERY,
-        })
+        }, timeout=15.0)
         resp.raise_for_status()
         data = resp.json()
         rows = data.get("data", [])
@@ -288,27 +271,18 @@ async def _fetch_supermassive(client: httpx.AsyncClient) -> list[dict]:
             dec = _safe_float(rec.get("dec"))
             otype = _safe_str(rec.get("otype_txt"))
             redshift = _safe_float(rec.get("rvz_redshift"))
-            flux_v = _safe_float(rec.get("flux_V"))
 
             # Distance from redshift (Hubble law, rough)
             distance_mpc = None
             if redshift and redshift > 0:
                 distance_mpc = (redshift * C / 1000.0) / H0  # c in km/s
 
-            # Mass estimate from luminosity class
+            # Mass estimate from object type
             # QSOs are typically 10^8-10^10 M☉, Seyferts 10^6-10^8
             if "QSO" in otype or "Quasar" in otype:
                 mass_estimate = 1e9
-                if flux_v and flux_v < 16:
-                    mass_estimate = 5e9
-                elif flux_v and flux_v < 18:
-                    mass_estimate = 1e9
-                else:
-                    mass_estimate = 5e8
-            elif "Seyfert" in otype:
+            elif "Seyfert" in otype or "Sy1" in otype or "Sy2" in otype:
                 mass_estimate = 5e7
-                if flux_v and flux_v < 12:
-                    mass_estimate = 1e8
             else:
                 mass_estimate = 1e8
 
@@ -317,7 +291,7 @@ async def _fetch_supermassive(client: httpx.AsyncClient) -> list[dict]:
             # Determine subtype from otype
             if "QSO" in otype or "Quasar" in otype:
                 subtype = "Quasar"
-            elif "Seyfert" in otype:
+            elif "Seyfert" in otype or "Sy1" in otype or "Sy2" in otype:
                 subtype = "Seyfert Galaxy"
             else:
                 subtype = "AGN"
@@ -339,7 +313,6 @@ async def _fetch_supermassive(client: httpx.AsyncClient) -> list[dict]:
                 "comparison": physics["comparison"],
                 "source": "SIMBAD",
                 "otype": otype,
-                "magnitude_v": flux_v,
                 "ai_analysis": None,
             })
         return results
