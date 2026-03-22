@@ -342,7 +342,7 @@ export default function SpectroscopyLabPage() {
                   <div style={{ padding: '0 16px 10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Sparkles size={12} color="#7c3aed" />
                     <span style={{ fontSize: '11px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {spec.ai_analysis.slice(0, 120)}...
+                      {spec.ai_analysis.length > 120 ? spec.ai_analysis.slice(0, 120) + '...' : spec.ai_analysis}
                     </span>
                   </div>
                 )}

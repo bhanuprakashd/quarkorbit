@@ -950,7 +950,7 @@ export default function DarkEnergySurveyPage() {
             <div style={styles.paramRow}>
               <span style={{ color: '#606070' }}>{'\u03A9'}total</span>
               <span style={{ fontWeight: 600 }}>
-                {cosmo ? (cosmo.omega_matter + cosmo.omega_lambda).toFixed(1) : '?'}
+                {cosmo?.omega_matter != null && cosmo?.omega_lambda != null ? (cosmo.omega_matter + cosmo.omega_lambda).toFixed(1) : '?'}
               </span>
             </div>
             <div style={{ padding: '12px 16px' }}>
