@@ -83,7 +83,7 @@ export default function CommsImpactPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: 72, height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', gap: 12 }}>
+      <div style={{ paddingTop: 100, height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', gap: 12 }}>
         <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: ACCENT }} />
         <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Fetching space weather data...</p>
         <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -93,7 +93,7 @@ export default function CommsImpactPage() {
 
   if (error && !data) {
     return (
-      <div style={{ paddingTop: 72, height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
+      <div style={{ paddingTop: 100, height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
         Error: {error}
       </div>
     );
@@ -103,7 +103,7 @@ export default function CommsImpactPage() {
   const overallColor = STATUS_COLORS[cond?.overall_status || 'nominal'];
 
   return (
-    <div style={{ paddingTop: 72, minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: 100, minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
 

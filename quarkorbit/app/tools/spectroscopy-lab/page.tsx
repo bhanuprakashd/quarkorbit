@@ -142,7 +142,7 @@ export default function SpectroscopyLabPage() {
 
   /* ── Loading state ─────────────────────────────────────────────── */
   if (loading) return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
       <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: '#00d4ff' }} />
       <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
@@ -150,7 +150,7 @@ export default function SpectroscopyLabPage() {
 
   /* ── Error state ───────────────────────────────────────────────── */
   if (error && !data) return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-primary)', gap: '16px' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-primary)', gap: '16px' }}>
       <AlertTriangle size={40} color="#ef4444" />
       <p style={{ color: '#ef4444', maxWidth: '400px', textAlign: 'center' }}>{error}</p>
       <button onClick={() => fetchData()} style={{ padding: '8px 24px', borderRadius: '8px', border: '1px solid #00d4ff', background: 'transparent', color: '#00d4ff', cursor: 'pointer', fontSize: '14px' }}>Retry</button>
@@ -158,7 +158,7 @@ export default function SpectroscopyLabPage() {
   );
 
   return (
-    <div style={{ paddingTop: '72px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         input::placeholder { color: var(--text-muted); }

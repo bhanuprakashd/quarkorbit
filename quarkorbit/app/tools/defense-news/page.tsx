@@ -102,7 +102,7 @@ export default function DefenseNewsPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
           <Shield size={40} style={{ opacity: 0.5, marginBottom: '12px' }} />
           <div>Loading defense intelligence feeds...</div>
@@ -116,7 +116,7 @@ export default function DefenseNewsPage() {
     : null;
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       {/* Header */}
       <div style={{
         padding: '12px 20px',

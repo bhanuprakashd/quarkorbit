@@ -229,7 +229,7 @@ export default function MissionPlannerPage() {
 
   return (
     <div style={{
-      paddingTop: '72px',
+      paddingTop: '100px',
       height: '100vh',
       display: 'flex',
       flexDirection: isMobile ? 'column' : 'row',

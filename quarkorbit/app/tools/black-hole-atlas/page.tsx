@@ -497,7 +497,7 @@ export default function BlackHoleAtlasPage() {
   // ── Render ─────────────────────────────────────────────────────────
   return (
     <div style={{ ...cssVars, minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ maxWidth: '1100px', margin: '0 auto', padding: isMobile ? '16px' : '32px 24px' }}>
+      <div style={{ maxWidth: '1100px', margin: '0 auto', padding: isMobile ? '100px 16px 16px' : '100px 24px 32px' }}>
 
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>

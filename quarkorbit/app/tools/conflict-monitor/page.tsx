@@ -139,7 +139,7 @@ export default function ConflictMonitorPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
           <AlertTriangle size={40} style={{ opacity: 0.5, marginBottom: '12px' }} />
           <div>Loading conflict monitor data...</div>
@@ -149,7 +149,7 @@ export default function ConflictMonitorPage() {
   }
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       {/* Header */}
       <div style={{
         padding: '12px 20px',

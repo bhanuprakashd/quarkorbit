@@ -91,7 +91,7 @@ export default function UniverseTwinPage() {
     return (
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--color-bg, #0a0a0f)', paddingTop: '72px',
+        background: 'var(--color-bg, #0a0a0f)', paddingTop: '100px',
       }}>
         <div style={{ textAlign: 'center', color: 'var(--color-text-secondary, #a0a0b0)' }}>
           <Loader2 size={40} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 16px' }} />
@@ -106,7 +106,7 @@ export default function UniverseTwinPage() {
     return (
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--color-bg, #0a0a0f)', paddingTop: '72px',
+        background: 'var(--color-bg, #0a0a0f)', paddingTop: '100px',
       }}>
         <div style={{
           textAlign: 'center', color: '#ff6b6b', maxWidth: '400px', padding: '24px',
@@ -123,7 +123,7 @@ export default function UniverseTwinPage() {
 
   return (
     <div style={{
-      minHeight: '100vh', paddingTop: '72px', background: 'var(--color-bg, #0a0a0f)',
+      minHeight: '100vh', paddingTop: '100px', background: 'var(--color-bg, #0a0a0f)',
       display: 'flex', position: 'relative', overflow: 'hidden',
     }}>
       {/* Mobile sidebar toggle */}

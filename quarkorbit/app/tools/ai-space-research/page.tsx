@@ -184,7 +184,7 @@ export default function AISpaceResearchPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: 72, height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', gap: 12 }}>
+      <div style={{ paddingTop: 100, height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', gap: 12 }}>
         <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: ACCENT }} />
         <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading AI research data...</p>
         <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -194,14 +194,14 @@ export default function AISpaceResearchPage() {
 
   if (error && !data) {
     return (
-      <div style={{ paddingTop: 72, height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
+      <div style={{ paddingTop: 100, height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
         Error: {error}
       </div>
     );
   }
 
   return (
-    <div style={{ paddingTop: 72, minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: 100, minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

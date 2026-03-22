@@ -133,7 +133,7 @@ export default function SupernovaTrackerPage() {
 
   /* ── Loading state ─────────────────────────────────────────────── */
   if (loading) return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
       <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: '#f59e0b' }} />
       <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
@@ -141,7 +141,7 @@ export default function SupernovaTrackerPage() {
 
   /* ── Error state ───────────────────────────────────────────────── */
   if (error && !data) return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-primary)', gap: '16px' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-primary)', gap: '16px' }}>
       <AlertTriangle size={40} color="#ef4444" />
       <p style={{ color: '#ef4444', maxWidth: '400px', textAlign: 'center' }}>{error}</p>
       <button onClick={() => fetchData()} style={{ padding: '8px 24px', borderRadius: '8px', border: '1px solid #f59e0b', background: 'transparent', color: '#f59e0b', cursor: 'pointer', fontSize: '14px' }}>Retry</button>
@@ -149,7 +149,7 @@ export default function SupernovaTrackerPage() {
   );
 
   return (
-    <div style={{ paddingTop: '72px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <style jsx>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }

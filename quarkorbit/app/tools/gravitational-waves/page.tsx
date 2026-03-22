@@ -114,7 +114,7 @@ export default function GravitationalWavesPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
           <Activity size={40} style={{ opacity: 0.4, marginBottom: 12 }} />
           <div>Listening to the cosmos...</div>
@@ -125,7 +125,7 @@ export default function GravitationalWavesPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingTop: '72px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingTop: '100px' }}>
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: isMobile ? '16px' : '28px 24px' }}>
         {/* Header */}
         <header style={{ marginBottom: 24 }}>

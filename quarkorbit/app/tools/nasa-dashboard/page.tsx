@@ -167,7 +167,7 @@ export default function NASADashboard() {
   }
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       {/* Header */}
       <div style={{ 
         padding: '12px 20px', 

@@ -200,7 +200,7 @@ export default function LensingLabPage() {
       background: '#0a0a0f',
       color: '#f0f0f5',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      padding: isMobile ? '16px' : '32px 48px',
+      padding: isMobile ? '100px 16px 16px' : '100px 48px 32px',
     } as React.CSSProperties,
     header: {
       marginBottom: '32px',

@@ -90,7 +90,7 @@ export default function DebrisPredictorPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: '#ef4444' }} />
         <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -99,14 +99,14 @@ export default function DebrisPredictorPage() {
 
   if (error) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444' }}>
         Error: {error}
       </div>
     );
   }
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
       {/* Mobile toggle */}
       {isMobile && (
         <div style={{

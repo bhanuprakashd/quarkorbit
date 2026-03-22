@@ -307,7 +307,7 @@ function SatelliteTrackerContent() {
   const catColor = selected ? (CATEGORY_COLORS[selected.sat.category] ?? '#6b7280') : '#6b7280';
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: isMobile ? 'column' : 'row', background: 'var(--bg-primary)' }}>
 
       {/* Mobile toggle */}
       {isMobile && (

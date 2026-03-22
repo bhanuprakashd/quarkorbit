@@ -115,7 +115,7 @@ export default function MissionArchitectPage() {
   const valueStyle = { fontSize: '14px', fontWeight: 600 as const, color: 'var(--text-primary)' as const };
 
   return (
-    <div style={{ paddingTop: '72px', minHeight: '100vh', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-primary)' }}>
       <div style={{ maxWidth: '960px', margin: '0 auto', padding: isMobile ? '16px 12px' : '24px 24px' }}>
 
         {/* Header */}

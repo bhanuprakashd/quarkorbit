@@ -107,7 +107,7 @@ export default function MilitaryAircraftPage() {
   if (loading) {
     return (
       <div style={{
-        paddingTop: '72px', height: '100vh', display: 'flex',
+        paddingTop: '100px', height: '100vh', display: 'flex',
         alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)',
       }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -124,7 +124,7 @@ export default function MilitaryAircraftPage() {
 
   return (
     <div style={{
-      paddingTop: '72px', height: '100vh', display: 'flex',
+      paddingTop: '100px', height: '100vh', display: 'flex',
       flexDirection: 'column', background: 'var(--bg-primary)',
     }}>
       {/* Header */}

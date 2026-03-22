@@ -370,7 +370,7 @@ export default function PulsarLabPage() {
   if (loading && !data) {
     return (
       <div style={{
-        paddingTop: '72px', height: '100vh', display: 'flex',
+        paddingTop: '100px', height: '100vh', display: 'flex',
         alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)',
       }}>
         <div style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -383,7 +383,7 @@ export default function PulsarLabPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingTop: '72px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingTop: '100px' }}>
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: isMobile ? '16px' : '28px 24px' }}>
 
         {/* ── Header ──────────────────────────────────────────────────── */}

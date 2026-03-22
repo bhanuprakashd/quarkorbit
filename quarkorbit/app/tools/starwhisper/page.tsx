@@ -179,7 +179,7 @@ export default function StarWhisperPage() {
   };
 
   return (
-    <div style={{ paddingTop: '72px', minHeight: '100vh', background: 'var(--background, #09090b)', color: 'var(--foreground, #fafafa)' }}>
+    <div style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--background, #09090b)', color: 'var(--foreground, #fafafa)' }}>
       <div style={{ maxWidth: 900, margin: '0 auto', padding: isMobile ? '16px 12px' : '24px 20px' }}>
 
         {/* ── header ── */}

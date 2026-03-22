@@ -165,7 +165,7 @@ export default function SpaceNavigatorPage() {
   }, []);
 
   return (
-    <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Top Bar */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',

@@ -74,7 +74,7 @@ export default function SolarObservatoryPage() {
 
   if (loading) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
         <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: ACCENT }} />
         <style jsx>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -83,7 +83,7 @@ export default function SolarObservatoryPage() {
 
   if (error) {
     return (
-      <div style={{ paddingTop: '72px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444', gap: '16px' }}>
+      <div style={{ paddingTop: '100px', height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: '#ef4444', gap: '16px' }}>
         <AlertTriangle size={32} />
         <div style={{ fontSize: '14px' }}>Error: {error}</div>
         <button onClick={() => fetchData()} style={{ padding: '8px 20px', borderRadius: '8px', border: '1px solid #ef4444', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: '13px' }}>Retry</button>
@@ -99,7 +99,7 @@ export default function SolarObservatoryPage() {
   };
 
   return (
-    <div style={{ paddingTop: '72px', minHeight: '100vh', background: 'var(--bg-primary)' }}>
+    <div style={{ paddingTop: '100px', minHeight: '100vh', background: 'var(--bg-primary)' }}>
       <div style={{ maxWidth: '1060px', margin: '0 auto', padding: isMobile ? '16px 12px' : '24px 24px' }}>
 
         {/* Header */}
