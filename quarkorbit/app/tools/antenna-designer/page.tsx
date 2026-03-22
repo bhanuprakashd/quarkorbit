@@ -97,16 +97,69 @@ export default function AntennaDesignerPage() {
           <>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: 12, marginBottom: 24 }}>
               {[
-                { label: 'Gain', value: `${result.gain_dbi.toFixed(1)} dBi` },
-                { label: 'Beamwidth', value: `${result.beamwidth_deg.toFixed(1)}°` },
-                { label: 'Effective Area', value: `${result.effective_area_m2.toFixed(3)} m²` },
-                { label: 'Near Field', value: `${result.near_field_distance_m.toFixed(2)} m` },
+                { label: 'Gain', value: `${(result.gain_dbi ?? 0).toFixed(1)} dBi` },
+                { label: 'Beamwidth', value: `${(result.beamwidth_deg ?? 0).toFixed(1)}°` },
+                { label: 'Effective Area', value: `${(result.effective_area_m2 ?? 0).toFixed(3)} m²` },
+                { label: 'Near Field', value: `${(result.near_field_distance_m ?? 0).toFixed(2)} m` },
               ].map(m => (
                 <div key={m.label} style={{ padding: 14, background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 10, textAlign: 'center' }}>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>{m.label}</div>
                   <div style={{ fontSize: 18, fontWeight: 700, color: ACCENT }}>{m.value}</div>
                 </div>
               ))}
+            </div>
+
+            {/* Radiation Pattern Visualization */}
+            <div style={{ padding: 20, background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 12, marginBottom: 24, textAlign: 'center' }}>
+              <h3 style={{ fontSize: 14, fontWeight: 600, color: ACCENT, margin: '0 0 16px 0' }}>Radiation Pattern (Polar)</h3>
+              <svg viewBox="0 0 300 300" width={isMobile ? 260 : 300} height={isMobile ? 260 : 300} style={{ margin: '0 auto' }}>
+                {/* Grid circles */}
+                {[0.25, 0.5, 0.75, 1].map(r => (
+                  <circle key={r} cx={150} cy={150} r={r * 120} fill="none" stroke="var(--border-color)" strokeWidth={0.5} />
+                ))}
+                {/* Axis lines */}
+                {[0, 45, 90, 135].map(a => {
+                  const rad = (a * Math.PI) / 180;
+                  return <line key={a} x1={150 - 120 * Math.cos(rad)} y1={150 - 120 * Math.sin(rad)} x2={150 + 120 * Math.cos(rad)} y2={150 + 120 * Math.sin(rad)} stroke="var(--border-color)" strokeWidth={0.5} />;
+                })}
+                {/* Radiation pattern lobe */}
+                <path
+                  d={(() => {
+                    const bw = Math.max((result.beamwidth_deg ?? 60), 5);
+                    const gain = result.gain_dbi ?? 2;
+                    const mainLobeRadius = Math.min(120, 30 + gain * 4);
+                    const sideLobeRadius = mainLobeRadius * 0.15;
+                    const points: string[] = [];
+                    for (let deg = 0; deg < 360; deg += 2) {
+                      const rad = (deg * Math.PI) / 180;
+                      const halfBw = bw / 2;
+                      const angleDiff = Math.min(Math.abs(deg > 180 ? 360 - deg : deg), 180);
+                      let r: number;
+                      if (angleDiff <= halfBw) {
+                        r = mainLobeRadius * Math.cos((angleDiff / halfBw) * (Math.PI / 4));
+                      } else {
+                        const falloff = Math.max(0, 1 - (angleDiff - halfBw) / 90);
+                        r = sideLobeRadius + (mainLobeRadius * 0.3 - sideLobeRadius) * falloff * Math.abs(Math.cos(angleDiff * Math.PI / 30));
+                      }
+                      const x = 150 + r * Math.sin(rad);
+                      const y = 150 - r * Math.cos(rad);
+                      points.push(`${deg === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+                    }
+                    return points.join(' ') + ' Z';
+                  })()}
+                  fill={`${ACCENT}20`}
+                  stroke={ACCENT}
+                  strokeWidth={1.5}
+                />
+                {/* Labels */}
+                <text x={150} y={18} textAnchor="middle" fill="var(--text-muted)" fontSize={10}>0°</text>
+                <text x={280} y={154} textAnchor="middle" fill="var(--text-muted)" fontSize={10}>90°</text>
+                <text x={150} y={290} textAnchor="middle" fill="var(--text-muted)" fontSize={10}>180°</text>
+                <text x={20} y={154} textAnchor="middle" fill="var(--text-muted)" fontSize={10}>270°</text>
+              </svg>
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, marginBottom: 0 }}>
+                Beamwidth: {(result.beamwidth_deg ?? 0).toFixed(1)}° | Gain: {(result.gain_dbi ?? 0).toFixed(1)} dBi
+              </p>
             </div>
 
             {result.recommendation && (

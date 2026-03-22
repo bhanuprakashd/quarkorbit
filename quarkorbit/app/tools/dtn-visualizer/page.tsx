@@ -5,9 +5,10 @@ import { Network, Loader2, ArrowRight, Clock, Globe, Satellite, Radio } from 'lu
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 interface Node { id: string; name: string; type: string; status: string }
-interface Hop { from: string; to: string; distance_km: number; delay_s: number; protocol: string; data_volume_mb: number }
+interface Hop { from: string; from_name?: string; to: string; to_name?: string; distance_km: number; delay_s?: number; hop_total_s?: number; cumulative_s?: number; protocol: string; protocol_name?: string; data_volume_mb: number; light_time_display?: string; hop_total_display?: string; description?: string }
 interface TimelineEntry { node: string; arrival_s: number; label: string }
-interface Result { nodes: Node[]; hops: Hop[]; timeline: TimelineEntry[]; total_delay_s: number; total_distance_km: number; scenario: string }
+interface Summary { total_hops?: number; total_distance_km?: number; total_distance_display?: string; total_time_s?: number; total_time_display?: string }
+interface Result { nodes: Node[]; hops: Hop[]; timeline?: TimelineEntry[]; total_delay_s?: number; total_distance_km?: number; summary?: Summary; scenario: string }
 
 const SCENARIOS = [
   { key: 'earth_mars', label: 'Earth-Mars' },
@@ -59,7 +60,10 @@ export default function DtnVisualizerPage() {
 
   useEffect(() => { fetchData(scenario); }, [scenario]);
 
-  const maxArrival = result?.timeline?.length ? Math.max(...result.timeline.map(t => t.arrival_s), 1) : 1;
+  const timelineData = result?.timeline?.length
+    ? result.timeline
+    : result?.hops?.map(h => ({ node: h.to_name ?? h.to, arrival_s: h.cumulative_s ?? 0, label: h.to_name ?? h.to })) ?? [];
+  const maxArrival = timelineData.length ? Math.max(...timelineData.map(t => t.arrival_s), 1) : 1;
 
   if (loading) {
     return (
@@ -79,7 +83,7 @@ export default function DtnVisualizerPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', padding: isMobile ? 16 : 32 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', padding: isMobile ? 16 : 32, paddingTop: '72px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
@@ -107,9 +111,9 @@ export default function DtnVisualizerPage() {
             {/* Summary */}
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
               {[
-                { label: 'Total Delay', value: fmtDelay(result.total_delay_s), icon: <Clock size={16} /> },
-                { label: 'Total Distance', value: fmtDist(result.total_distance_km), icon: <Globe size={16} /> },
-                { label: 'Hops', value: String(result.hops?.length ?? 0), icon: <Radio size={16} /> },
+                { label: 'Total Delay', value: fmtDelay(result.total_delay_s ?? result.summary?.total_time_s), icon: <Clock size={16} /> },
+                { label: 'Total Distance', value: fmtDist(result.total_distance_km ?? result.summary?.total_distance_km), icon: <Globe size={16} /> },
+                { label: 'Hops', value: String(result.hops?.length ?? result.summary?.total_hops ?? 0), icon: <Radio size={16} /> },
               ].map(m => (
                 <div key={m.label} style={{ padding: 14, background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, textAlign: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, color: accent, marginBottom: 6 }}>{m.icon}</div>
@@ -135,7 +139,7 @@ export default function DtnVisualizerPage() {
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                         <ArrowRight size={18} color={accent} />
                         {result.hops?.[i] && (
-                          <div style={{ fontSize: 9, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{fmtDelay(result.hops[i].delay_s)}</div>
+                          <div style={{ fontSize: 9, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{fmtDelay(result.hops[i].hop_total_s ?? result.hops[i].delay_s)}</div>
                         )}
                       </div>
                     )}
@@ -145,10 +149,10 @@ export default function DtnVisualizerPage() {
             </div>
 
             {/* Timeline */}
-            {result.timeline?.length > 0 && (
+            {timelineData.length > 0 && (
               <div style={{ padding: 20, background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 12, marginBottom: 24 }}>
                 <h3 style={{ fontSize: 14, fontWeight: 600, color: accent, margin: '0 0 16px 0' }}>Arrival Timeline</h3>
-                {result.timeline.map((t, i) => (
+                {timelineData.map((t, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
                     <div style={{ width: 80, fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', flexShrink: 0 }}>{fmtDelay(t.arrival_s)}</div>
                     <div style={{ flex: 1, height: 8, borderRadius: 4, background: 'var(--bg-secondary)', overflow: 'hidden' }}>
@@ -167,10 +171,10 @@ export default function DtnVisualizerPage() {
                 <div style={{ display: 'grid', gap: 10 }}>
                   {result.hops.map((h, i) => (
                     <div key={i} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr 1fr 1fr 1fr', gap: 8, padding: 12, background: 'var(--bg-secondary)', borderRadius: 8, alignItems: 'center' }}>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{h.from} → {h.to}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{h.from_name ?? h.from} → {h.to_name ?? h.to}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmtDist(h.distance_km)}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmtDelay(h.delay_s)}</div>
-                      <div style={{ fontSize: 11, color: accent, fontWeight: 500 }}>{h.protocol}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmtDelay(h.hop_total_s ?? h.delay_s)}</div>
+                      <div style={{ fontSize: 11, color: accent, fontWeight: 500 }}>{h.protocol_name ?? h.protocol}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{h.data_volume_mb} MB</div>
                     </div>
                   ))}

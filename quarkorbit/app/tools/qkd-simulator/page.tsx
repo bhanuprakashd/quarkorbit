@@ -7,11 +7,14 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 const ACCENT = '#ec4899';
 
 interface QKDResult {
-  raw_key_rate_bps: number;
-  sifted_key_rate_bps: number;
-  secure_key_rate_bps: number;
-  qber: number;
-  distance_km: number;
+  raw_key_rate_bps?: number;
+  raw_detection_rate_hz?: number;
+  sifted_key_rate_bps?: number;
+  sifted_key_rate_hz?: number;
+  secure_key_rate_bps?: number;
+  qber?: number;
+  distance_km?: number;
+  inputs?: { distance_km?: number };
   protocol_steps: { step: number; name: string; description: string }[];
 }
 
@@ -65,7 +68,8 @@ export default function QKDSimulatorPage() {
     }
   };
 
-  const fmtRate = (n: number) => {
+  const fmtRate = (n: number | null | undefined) => {
+    if (n == null || isNaN(n)) return 'N/A';
     if (n >= 1e6) return `${(n / 1e6).toFixed(2)} Mbps`;
     if (n >= 1e3) return `${(n / 1e3).toFixed(2)} kbps`;
     return `${n.toFixed(2)} bps`;
@@ -118,11 +122,11 @@ export default function QKDSimulatorPage() {
           <>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(5,1fr)', gap: 12, marginBottom: 24 }}>
               {[
-                { label: 'Raw Key Rate', value: fmtRate(result.raw_key_rate_bps) },
-                { label: 'Sifted Key Rate', value: fmtRate(result.sifted_key_rate_bps) },
+                { label: 'Raw Key Rate', value: fmtRate(result.raw_detection_rate_hz ?? result.raw_key_rate_bps) },
+                { label: 'Sifted Key Rate', value: fmtRate(result.sifted_key_rate_hz ?? result.sifted_key_rate_bps) },
                 { label: 'Secure Key Rate', value: fmtRate(result.secure_key_rate_bps) },
-                { label: 'QBER', value: `${(result.qber * 100).toFixed(2)}%` },
-                { label: 'Distance', value: `${result.distance_km.toLocaleString()} km` },
+                { label: 'QBER', value: `${((result.qber ?? 0) * 100).toFixed(2)}%` },
+                { label: 'Distance', value: `${(result.inputs?.distance_km ?? result.distance_km ?? 0).toLocaleString()} km` },
               ].map(m => (
                 <div key={m.label} style={{ padding: 14, background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 10, textAlign: 'center' }}>
                   <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>{m.label}</div>
