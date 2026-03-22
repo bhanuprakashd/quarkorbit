@@ -106,7 +106,10 @@ def _exhaust_velocity(isp_s: float) -> float:
 
 def _mass_ratio(delta_v_m_s: float, v_e_m_s: float) -> float:
     """Mass ratio m0/mf from Tsiolkovsky equation."""
-    return math.exp(delta_v_m_s / v_e_m_s)
+    exponent = delta_v_m_s / v_e_m_s
+    if exponent > 700:  # prevent math.exp overflow (e^709 ≈ 8.2e307)
+        return float("inf")
+    return math.exp(exponent)
 
 
 def _fuel_mass(payload_kg: float, mass_ratio: float) -> float:
@@ -206,9 +209,9 @@ def calculate_propulsion(destination: str, payload_kg: float) -> dict:
             "exhaust_velocity_km_s": round(v_e / 1000, 2),
             "thrust_n": prop["thrust_n"],
             "thrust_class": prop["thrust_class"],
-            "mass_ratio": round(mr, 4) if mr < 1e9 else f"{mr:.2e}",
-            "fuel_mass_kg": round(fuel, 1) if fuel < 1e12 else f"{fuel:.2e}",
-            "total_mass_kg": round(m0, 1) if m0 < 1e12 else f"{m0:.2e}",
+            "mass_ratio": round(mr, 4) if math.isfinite(mr) and mr < 1e9 else f"{mr:.2e}" if math.isfinite(mr) else "∞",
+            "fuel_mass_kg": round(fuel, 1) if math.isfinite(fuel) and fuel < 1e12 else f"{fuel:.2e}" if math.isfinite(fuel) else "∞",
+            "total_mass_kg": round(m0, 1) if math.isfinite(m0) and m0 < 1e12 else f"{m0:.2e}" if math.isfinite(m0) else "∞",
             "estimated_trip_time": trip_str,
             "trip_time_years": round(trip_years, 2) if trip_years is not None else None,
             "feasible": feasible,
