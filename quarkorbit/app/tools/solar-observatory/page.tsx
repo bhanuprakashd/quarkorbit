@@ -183,8 +183,8 @@ export default function SolarObservatoryPage() {
           <>
             <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 14px 0' }}>Active Regions</h2>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: '10px', marginBottom: '24px' }}>
-              {active_regions.map(ar => (
-                <div key={ar.region_number} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: '14px' }}>
+              {active_regions.map((ar, idx) => (
+                <div key={`${ar.region_number}-${idx}`} style={{ ...cardStyle, display: 'flex', alignItems: 'center', gap: '14px' }}>
                   <div style={{
                     width: '40px', height: '40px', borderRadius: '10px',
                     background: `${ACCENT}15`, border: `1px solid ${ACCENT}30`,
