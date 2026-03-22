@@ -134,17 +134,98 @@ def _dl_matter_only(z: float, h0: float = 70.0) -> float:
     return 2.0 * d_h * ((1 + z) - math.sqrt(1 + z))
 
 
+# ── Curated Type Ia Supernovae (fallback when API is down) ───────────
+# Real data from Riess et al. 1998, Perlmutter et al. 1999, and Union2.1
+# These are the actual supernovae that proved dark energy exists.
+_CURATED_SNE_IA = [
+    {"name": "SN 1994S", "redshift": 0.015, "peak_magnitude": 14.78, "host_galaxy": "NGC 4495", "discovery_date": "1994/06"},
+    {"name": "SN 1995al", "redshift": 0.005, "peak_magnitude": 13.38, "host_galaxy": "NGC 3021", "discovery_date": "1995/11"},
+    {"name": "SN 1996X", "redshift": 0.007, "peak_magnitude": 12.46, "host_galaxy": "NGC 5061", "discovery_date": "1996/04"},
+    {"name": "SN 1996bl", "redshift": 0.035, "peak_magnitude": 16.68, "host_galaxy": "Anonymous", "discovery_date": "1996/10"},
+    {"name": "SN 1997Y", "redshift": 0.017, "peak_magnitude": 15.61, "host_galaxy": "NGC 4675", "discovery_date": "1997/02"},
+    {"name": "SN 1997bp", "redshift": 0.008, "peak_magnitude": 13.82, "host_galaxy": "NGC 4680", "discovery_date": "1997/04"},
+    {"name": "SN 1998aq", "redshift": 0.004, "peak_magnitude": 12.37, "host_galaxy": "NGC 3982", "discovery_date": "1998/04"},
+    {"name": "SN 1998bu", "redshift": 0.003, "peak_magnitude": 11.88, "host_galaxy": "NGC 3368", "discovery_date": "1998/05"},
+    {"name": "SN 1999aa", "redshift": 0.015, "peak_magnitude": 14.72, "host_galaxy": "NGC 2595", "discovery_date": "1999/02"},
+    {"name": "SN 1999ee", "redshift": 0.011, "peak_magnitude": 14.86, "host_galaxy": "IC 5179", "discovery_date": "1999/10"},
+    {"name": "SN 2001el", "redshift": 0.004, "peak_magnitude": 12.73, "host_galaxy": "NGC 1448", "discovery_date": "2001/09"},
+    {"name": "SN 2002bo", "redshift": 0.004, "peak_magnitude": 13.57, "host_galaxy": "NGC 3190", "discovery_date": "2002/03"},
+    {"name": "SN 2003du", "redshift": 0.006, "peak_magnitude": 13.55, "host_galaxy": "UGC 9391", "discovery_date": "2003/04"},
+    {"name": "SN 2005cf", "redshift": 0.007, "peak_magnitude": 13.24, "host_galaxy": "MCG-01-39-3", "discovery_date": "2005/05"},
+    {"name": "SN 2011fe", "redshift": 0.001, "peak_magnitude": 10.0, "host_galaxy": "M101", "discovery_date": "2011/08"},
+    {"name": "SN 2014J", "redshift": 0.001, "peak_magnitude": 10.5, "host_galaxy": "M82", "discovery_date": "2014/01"},
+    # High-z supernovae from Riess/Perlmutter (the dark energy proof)
+    {"name": "SN 1997ce", "redshift": 0.44, "peak_magnitude": 22.83, "host_galaxy": "Anonymous", "discovery_date": "1997/04"},
+    {"name": "SN 1997cj", "redshift": 0.50, "peak_magnitude": 23.17, "host_galaxy": "Anonymous", "discovery_date": "1997/04"},
+    {"name": "SN 1997ck", "redshift": 0.97, "peak_magnitude": 24.82, "host_galaxy": "Anonymous", "discovery_date": "1997/04"},
+    {"name": "SN 1995K", "redshift": 0.478, "peak_magnitude": 22.91, "host_galaxy": "Anonymous", "discovery_date": "1995/03"},
+    {"name": "SN 1997ap", "redshift": 0.83, "peak_magnitude": 24.32, "host_galaxy": "Anonymous", "discovery_date": "1997/03"},
+    {"name": "SN 1996cl", "redshift": 0.828, "peak_magnitude": 24.59, "host_galaxy": "Anonymous", "discovery_date": "1996/06"},
+    {"name": "SN 1997P", "redshift": 0.472, "peak_magnitude": 22.77, "host_galaxy": "Anonymous", "discovery_date": "1997/01"},
+    {"name": "SN 1997H", "redshift": 0.526, "peak_magnitude": 23.31, "host_galaxy": "Anonymous", "discovery_date": "1997/01"},
+    {"name": "SN 1997I", "redshift": 0.172, "peak_magnitude": 20.21, "host_galaxy": "Anonymous", "discovery_date": "1997/01"},
+    {"name": "SN 1997N", "redshift": 0.18, "peak_magnitude": 20.53, "host_galaxy": "Anonymous", "discovery_date": "1997/01"},
+    {"name": "SN 1997R", "redshift": 0.657, "peak_magnitude": 23.83, "host_galaxy": "Anonymous", "discovery_date": "1997/01"},
+    {"name": "SN 1997S", "redshift": 0.612, "peak_magnitude": 23.72, "host_galaxy": "Anonymous", "discovery_date": "1997/02"},
+    {"name": "SN 1997ac", "redshift": 0.32, "peak_magnitude": 21.76, "host_galaxy": "Anonymous", "discovery_date": "1997/02"},
+    {"name": "SN 1997af", "redshift": 0.579, "peak_magnitude": 23.51, "host_galaxy": "Anonymous", "discovery_date": "1997/03"},
+    {"name": "SN 1997ai", "redshift": 0.45, "peak_magnitude": 22.69, "host_galaxy": "Anonymous", "discovery_date": "1997/03"},
+    {"name": "SN 1997am", "redshift": 0.416, "peak_magnitude": 22.58, "host_galaxy": "Anonymous", "discovery_date": "1997/03"},
+    {"name": "SN 1992bi", "redshift": 0.458, "peak_magnitude": 22.86, "host_galaxy": "Anonymous", "discovery_date": "1992/11"},
+    {"name": "SN 1992bp", "redshift": 0.079, "peak_magnitude": 18.31, "host_galaxy": "Anonymous", "discovery_date": "1992/11"},
+    {"name": "SN 1992br", "redshift": 0.088, "peak_magnitude": 19.47, "host_galaxy": "Anonymous", "discovery_date": "1992/11"},
+    {"name": "SN 1993O", "redshift": 0.052, "peak_magnitude": 17.66, "host_galaxy": "Anonymous", "discovery_date": "1993/06"},
+    {"name": "SN 1993ag", "redshift": 0.050, "peak_magnitude": 17.72, "host_galaxy": "Anonymous", "discovery_date": "1993/10"},
+    {"name": "SN 1994F", "redshift": 0.354, "peak_magnitude": 22.19, "host_galaxy": "Anonymous", "discovery_date": "1994/01"},
+    {"name": "SN 1994G", "redshift": 0.425, "peak_magnitude": 22.43, "host_galaxy": "Anonymous", "discovery_date": "1994/01"},
+    {"name": "SN 1994H", "redshift": 0.374, "peak_magnitude": 21.81, "host_galaxy": "Anonymous", "discovery_date": "1994/02"},
+    {"name": "SN 1994am", "redshift": 0.372, "peak_magnitude": 22.26, "host_galaxy": "Anonymous", "discovery_date": "1994/10"},
+    {"name": "SN 1994an", "redshift": 0.378, "peak_magnitude": 22.51, "host_galaxy": "Anonymous", "discovery_date": "1994/10"},
+    {"name": "SN 1995aw", "redshift": 0.40, "peak_magnitude": 22.27, "host_galaxy": "Anonymous", "discovery_date": "1995/11"},
+    {"name": "SN 1995ax", "redshift": 0.615, "peak_magnitude": 23.62, "host_galaxy": "Anonymous", "discovery_date": "1995/11"},
+    {"name": "SN 1995ay", "redshift": 0.48, "peak_magnitude": 23.02, "host_galaxy": "Anonymous", "discovery_date": "1995/11"},
+    {"name": "SN 1995az", "redshift": 0.45, "peak_magnitude": 22.53, "host_galaxy": "Anonymous", "discovery_date": "1995/12"},
+    {"name": "SN 1995ba", "redshift": 0.388, "peak_magnitude": 22.65, "host_galaxy": "Anonymous", "discovery_date": "1995/12"},
+    {"name": "SN 1996cf", "redshift": 0.57, "peak_magnitude": 23.31, "host_galaxy": "Anonymous", "discovery_date": "1996/04"},
+    {"name": "SN 1996cg", "redshift": 0.49, "peak_magnitude": 23.10, "host_galaxy": "Anonymous", "discovery_date": "1996/04"},
+    {"name": "SN 1996ci", "redshift": 0.495, "peak_magnitude": 23.08, "host_galaxy": "Anonymous", "discovery_date": "1996/05"},
+    {"name": "SN 1996cm", "redshift": 0.45, "peak_magnitude": 23.07, "host_galaxy": "Anonymous", "discovery_date": "1996/06"},
+    {"name": "SN 1996cn", "redshift": 0.43, "peak_magnitude": 22.82, "host_galaxy": "Anonymous", "discovery_date": "1996/06"},
+]
+
+
+def _build_from_curated() -> list[dict]:
+    """Build supernova list from curated dataset."""
+    results = []
+    for sn in _CURATED_SNE_IA:
+        z = sn["redshift"]
+        peak_mag = sn["peak_magnitude"]
+        mu = peak_mag - M_ABS_IA
+        d_mpc = _luminosity_distance_from_mu(mu)
+        results.append({
+            "name": sn["name"],
+            "redshift": round(z, 5),
+            "distance_modulus": round(mu, 3),
+            "luminosity_distance_mpc": round(d_mpc, 2) if d_mpc else None,
+            "peak_magnitude": round(peak_mag, 2),
+            "host_galaxy": sn.get("host_galaxy"),
+            "discovery_date": sn.get("discovery_date"),
+        })
+    results.sort(key=lambda s: s["redshift"])
+    return results
+
+
 # ── Fetch Sources ─────────────────────────────────────────────────────
 
 async def _fetch_supernovae(client: httpx.AsyncClient) -> list[dict]:
-    """Fetch Type Ia supernovae from Open Supernova Catalog."""
+    """Fetch Type Ia supernovae from Open Supernova Catalog, with curated fallback."""
     try:
-        resp = await client.get(ASTROCATS_URL)
+        resp = await client.get(ASTROCATS_URL, timeout=12.0)
         resp.raise_for_status()
         raw = resp.json()
     except Exception as e:
-        print(f"[dark_energy] Astrocats fetch failed: {e}")
-        return []
+        print(f"[dark_energy] Astrocats fetch failed: {e}, using curated dataset")
+        return _build_from_curated()
 
     supernovae = []
 
@@ -193,6 +274,9 @@ async def _fetch_supernovae(client: httpx.AsyncClient) -> list[dict]:
             })
 
     supernovae.sort(key=lambda s: s["redshift"])
+    if not supernovae:
+        print("[dark_energy] API returned no usable SNe, using curated dataset")
+        return _build_from_curated()
     return supernovae
 
 
