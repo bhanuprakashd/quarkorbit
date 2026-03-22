@@ -306,10 +306,31 @@ def _process_star(rec: dict) -> dict:
     }
 
 
+# Curated famous O/B/A stars to ensure hot-star representation on the HR diagram.
+# Nearby-star queries are dominated by K/M dwarfs, so these are merged in.
+_CURATED_HOT_STARS: list[dict] = [
+    {"main_id": "* alf Ori",   "ra": 88.7929,  "dec": 7.4070,   "sp_type": "M1-2Ia-Iab", "plx_value": 4.51,   "rvz_radvel": 21.91},   # Betelgeuse
+    {"main_id": "* bet Ori",   "ra": 78.6345,  "dec": -8.2016,  "sp_type": "B8Ia",        "plx_value": 3.78,   "rvz_radvel": 17.80},   # Rigel
+    {"main_id": "* alf CMa",   "ra": 101.2872, "dec": -16.7161, "sp_type": "A1V",         "plx_value": 379.21, "rvz_radvel": -5.50},   # Sirius
+    {"main_id": "* alf Lyr",   "ra": 279.2347, "dec": 38.7837,  "sp_type": "A0V",         "plx_value": 130.23, "rvz_radvel": -13.90},  # Vega
+    {"main_id": "* alf Vir",   "ra": 201.2983, "dec": -11.1614, "sp_type": "B1III-IV",    "plx_value": 13.06,  "rvz_radvel": 1.00},    # Spica
+    {"main_id": "* zet Ori A", "ra": 85.1897,  "dec": -1.9426,  "sp_type": "O9.5Ib",      "plx_value": 4.43,   "rvz_radvel": 18.50},   # Alnitak
+    {"main_id": "* del Ori A", "ra": 83.0017,  "dec": -0.2991,  "sp_type": "O9.5II",      "plx_value": 4.71,   "rvz_radvel": 16.00},   # Mintaka
+    {"main_id": "* zet Pup",   "ra": 120.8962, "dec": -40.0033, "sp_type": "O4If",        "plx_value": 3.01,   "rvz_radvel": -24.00},  # Naos
+    {"main_id": "* tet01 Ori C","ra": 83.8186, "dec": -5.3897,  "sp_type": "O6Vp",        "plx_value": 2.54,   "rvz_radvel": 25.00},   # Theta1 Ori C
+    {"main_id": "* alf Eri",   "ra": 24.4285,  "dec": -57.2367, "sp_type": "B6Vep",       "plx_value": 22.68,  "rvz_radvel": 16.00},   # Achernar
+    {"main_id": "* alf Leo",   "ra": 152.0930, "dec": 11.9672,  "sp_type": "B8IVn",       "plx_value": 41.13,  "rvz_radvel": 5.90},    # Regulus
+    {"main_id": "* gam Ori",   "ra": 81.2828,  "dec": 6.3497,   "sp_type": "B2III",       "plx_value": 12.92,  "rvz_radvel": 18.20},   # Bellatrix
+    {"main_id": "* eps Ori",   "ra": 84.0534,  "dec": -1.2019,  "sp_type": "B0Ia",        "plx_value": 1.65,   "rvz_radvel": 25.90},   # Alnilam
+    {"main_id": "* bet Cen",   "ra": 210.9557, "dec": -60.3730, "sp_type": "B1III",       "plx_value": 6.21,   "rvz_radvel": 5.90},    # Hadar
+    {"main_id": "* alf1 Cru",  "ra": 186.6496, "dec": -63.0990, "sp_type": "B0.5IV",      "plx_value": 10.13,  "rvz_radvel": -11.20},  # Acrux
+]
+
+
 async def _fetch_simbad_stars(client: httpx.AsyncClient) -> list[dict]:
-    """Fetch nearby stars with spectral types from SIMBAD TAP."""
+    """Fetch nearby stars with spectral types from SIMBAD TAP, plus curated hot stars."""
     query = (
-        "SELECT TOP 100 main_id, ra, dec, sp_type, plx_value, rvz_radvel "
+        "SELECT TOP 150 main_id, ra, dec, sp_type, plx_value, rvz_radvel "
         "FROM basic "
         "WHERE sp_type IS NOT NULL AND plx_value IS NOT NULL "
         "AND plx_value > 0 "
@@ -336,10 +357,18 @@ async def _fetch_simbad_stars(client: httpx.AsyncClient) -> list[dict]:
             rec = dict(zip(columns, row))
             results.append(rec)
 
+        # Merge curated hot stars, avoiding duplicates by main_id
+        existing_ids = {r.get("main_id", "").strip().lower() for r in results}
+        for star in _CURATED_HOT_STARS:
+            if star["main_id"].strip().lower() not in existing_ids:
+                results.append(star)
+                existing_ids.add(star["main_id"].strip().lower())
+
         return results
     except Exception as e:
         print(f"[stellar_evolution] SIMBAD fetch failed: {e}")
-        return []
+        # Return curated stars as fallback so the tool is never empty
+        return list(_CURATED_HOT_STARS)
 
 
 async def _ai_analyze_stars(stars: list[dict]) -> list[dict]:

@@ -1,9 +1,20 @@
 'use client';
 
-import { useRef, useState, useMemo, useCallback, useEffect } from 'react';
+import { useRef, useState, useMemo, useCallback, useEffect, Suspense, Component, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
+
+// ── Error Boundary ──────────────────────────────────────────────────
+
+interface ErrorBoundaryState { hasError: boolean }
+
+class Globe3DErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error: Error) { console.warn('[Globe3D] render error:', error.message); }
+  render() { return this.state.hasError ? this.props.fallback : this.props.children; }
+}
 
 // ── Location Data ────────────────────────────────────────────────────
 
@@ -363,28 +374,36 @@ export default function Globe3D({ isMobile }: { isMobile: boolean }) {
 
       {/* 3D Canvas */}
       <div style={{ height: isMobile ? '350px' : '500px', cursor: 'grab' }}>
-        <Canvas
-          camera={{ position: [0, 0, 5.5], fov: 45 }}
-          style={{ background: 'radial-gradient(ellipse at center, #050a18 0%, #010208 100%)' }}
-        >
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[5, 3, 5]} intensity={1.2} color="#ffffff" />
-          <directionalLight position={[-3, -2, -4]} intensity={0.3} color="#4a90d9" />
-          <pointLight position={[0, 0, 6]} intensity={0.4} color="#ffffff" />
+        <Globe3DErrorBoundary fallback={
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(ellipse at center, #050a18 0%, #010208 100%)', color: '#94a3b8', fontSize: '13px' }}>
+            3D Globe could not be loaded.
+          </div>
+        }>
+          <Canvas
+            camera={{ position: [0, 0, 5.5], fov: 45 }}
+            style={{ background: 'radial-gradient(ellipse at center, #050a18 0%, #010208 100%)' }}
+          >
+            <ambientLight intensity={0.6} />
+            <directionalLight position={[5, 3, 5]} intensity={1.2} color="#ffffff" />
+            <directionalLight position={[-3, -2, -4]} intensity={0.3} color="#4a90d9" />
+            <pointLight position={[0, 0, 6]} intensity={0.4} color="#ffffff" />
 
-          <EarthSphere />
-          <LocationDots filter={filter} />
+            <Suspense fallback={null}>
+              <EarthSphere />
+            </Suspense>
+            <LocationDots filter={filter} />
 
-          <OrbitControls
-            enableZoom={true}
-            enablePan={false}
-            minDistance={3.5}
-            maxDistance={8}
-            rotateSpeed={0.5}
-            autoRotate
-            autoRotateSpeed={0.3}
-          />
-        </Canvas>
+            <OrbitControls
+              enableZoom={true}
+              enablePan={false}
+              minDistance={3.5}
+              maxDistance={8}
+              rotateSpeed={0.5}
+              autoRotate
+              autoRotateSpeed={0.3}
+            />
+          </Canvas>
+        </Globe3DErrorBoundary>
       </div>
     </div>
   );
