@@ -28,21 +28,90 @@ from sources.openalex import (
     OPENALEX_SELECT,
     OPENALEX_TRENDING_SELECT,
 )
-from tools.mission_planner import chat as mission_chat
-from tools import satellite_tracker
-from tools.debris_predictor import fetch_debris
+# ── Lazy imports for memory optimization ──────────────────────────────
+# Tools are imported on first request, not at startup.
+# This reduces initial memory from ~800MB to ~200MB.
+import importlib
+_tool_cache = {}
+
+def _lazy(module_path: str, func_name: str):
+    """Return a lazy wrapper that imports on first call."""
+    def wrapper(*args, **kwargs):
+        key = f"{module_path}.{func_name}"
+        if key not in _tool_cache:
+            mod = importlib.import_module(module_path)
+            _tool_cache[key] = getattr(mod, func_name)
+        return _tool_cache[key](*args, **kwargs)
+    return wrapper
+
+# All tool functions — loaded on demand
+mission_chat = _lazy("tools.mission_planner", "chat")
+from tools import satellite_tracker  # small module, keep eager
+fetch_debris = _lazy("tools.debris_predictor", "fetch_debris")
 from tools.space_navigator import (
     chat as navigator_chat,
     compute_routes as nav_compute_routes,
     porkchop_grid as nav_porkchop_grid,
     get_universe_bodies as nav_get_universe_bodies,
 )
-from tools.space_agencies import fetch_all_agencies
-from tools.galaxy_classifier import get_featured_galaxies, search_galaxy, classify_galaxy
-from tools.cosmic_events import fetch_all_events
-from tools.starwhisper import get_observation_plan
-from tools.satnet_optimizer import get_all_constellations_summary, fetch_constellation_data
-from tools.universe_twin import get_universe_data
+fetch_all_agencies = _lazy("tools.space_agencies", "fetch_all_agencies")
+get_featured_galaxies = _lazy("tools.galaxy_classifier", "get_featured_galaxies")
+search_galaxy = _lazy("tools.galaxy_classifier", "search_galaxy")
+classify_galaxy = _lazy("tools.galaxy_classifier", "classify_galaxy")
+fetch_all_events = _lazy("tools.cosmic_events", "fetch_all_events")
+get_observation_plan = _lazy("tools.starwhisper", "get_observation_plan")
+get_all_constellations_summary = _lazy("tools.satnet_optimizer", "get_all_constellations_summary")
+fetch_constellation_data = _lazy("tools.satnet_optimizer", "fetch_constellation_data")
+analyze_location = _lazy("tools.satnet_optimizer", "analyze_location")
+get_universe_data = _lazy("tools.universe_twin", "get_universe_data")
+get_gw_events = _lazy("tools.gravitational_waves", "get_gw_events")
+get_space_weather_center = _lazy("tools.space_weather_center", "get_space_weather_center")
+get_launches = _lazy("tools.launch_tracker", "get_launches")
+get_asteroid_threats = _lazy("tools.asteroid_threats", "get_asteroid_threats")
+calculate_propulsion = _lazy("tools.nuclear_propulsion", "calculate_propulsion")
+generate_porkchop = _lazy("tools.porkchop_plot", "generate_porkchop")
+calculate_radiation = _lazy("tools.radiation_calculator", "calculate_radiation")
+get_tonights_sky = _lazy("tools.tonights_sky", "get_tonights_sky")
+design_mission = _lazy("tools.mission_architect", "design_mission")
+fetch_ai_space_research = _lazy("tools.ai_space_research", "fetch_ai_space_research")
+get_solar_dashboard = _lazy("tools.solar_observatory", "get_solar_dashboard")
+get_featured_exoplanets = _lazy("tools.exoplanet_transit", "get_featured_exoplanets")
+search_exoplanets = _lazy("tools.exoplanet_transit", "search_exoplanets")
+get_light_curve = _lazy("tools.exoplanet_transit", "get_light_curve")
+analyze_transit = _lazy("tools.exoplanet_transit", "analyze_transit")
+get_dsn_live = _lazy("tools.dsn_live", "get_dsn_live")
+lb_presets = _lazy("tools.link_budget", "get_presets")
+get_link_budget = _lazy("tools.link_budget", "get_link_budget")
+ai_link_budget = _lazy("tools.link_budget", "ai_link_budget")
+get_comms_impact = _lazy("tools.space_weather_comms", "get_comms_impact")
+compute_passes = _lazy("tools.comm_window", "compute_passes")
+get_spectrum_allocations = _lazy("tools.rf_spectrum", "get_spectrum_allocations")
+ol_presets = _lazy("tools.optical_link", "get_presets")
+get_optical_link = _lazy("tools.optical_link", "get_optical_link")
+simulate_dtn = _lazy("tools.dtn_visualizer", "simulate_dtn")
+co_presets = _lazy("tools.constellation_optimizer", "get_presets")
+get_constellation = _lazy("tools.constellation_optimizer", "get_constellation")
+get_signal_database = _lazy("tools.signal_classifier", "get_signal_database")
+classify_signal = _lazy("tools.signal_classifier", "classify_signal")
+calculate_doppler = _lazy("tools.doppler_calculator", "calculate_doppler")
+get_satellite_beacons = _lazy("tools.telemetry_decoder", "get_satellite_beacons")
+decode_format_info = _lazy("tools.telemetry_decoder", "decode_format_info")
+calculate_antenna = _lazy("tools.antenna_designer", "calculate_antenna")
+recommend_antenna = _lazy("tools.antenna_designer", "recommend_antenna")
+simulate_qkd = _lazy("tools.qkd_simulator", "simulate_qkd")
+fetch_military_aircraft = _lazy("tools.military_aircraft", "fetch_military_aircraft")
+fetch_conflict_data = _lazy("tools.conflict_monitor", "fetch_conflict_data")
+fetch_defense_news = _lazy("tools.defense_news", "fetch_defense_news")
+get_pulsar_lab = _lazy("tools.pulsar_lab", "get_pulsar_lab")
+get_grb_command = _lazy("tools.grb_command", "get_grb_command")
+get_spectroscopy_lab = _lazy("tools.spectroscopy_lab", "get_spectroscopy_lab")
+get_supernova_tracker = _lazy("tools.supernova_tracker", "get_supernova_tracker")
+get_black_hole_atlas = _lazy("tools.black_hole_atlas", "get_black_hole_atlas")
+get_variable_stars = _lazy("tools.variable_stars", "get_variable_stars")
+get_lensing_lab = _lazy("tools.lensing_lab", "get_lensing_lab")
+get_stellar_evolution = _lazy("tools.stellar_evolution", "get_stellar_evolution")
+get_multi_messenger = _lazy("tools.multi_messenger", "get_multi_messenger")
+get_dark_energy_survey = _lazy("tools.dark_energy_survey", "get_dark_energy_survey")
 
 logger = logging.getLogger(__name__)
 
@@ -745,7 +814,7 @@ async def nasa_dashboard_chat(request: NASAChatRequest):
                 "HTTP-Referer": "https://quarkorbit.in",
             },
             json={
-                "model": os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025"),
+                "model": os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603"),
                 "messages": messages,
                 "max_tokens": 400,
             },
@@ -1008,6 +1077,95 @@ async def satnet_coverage(
     return await fetch_constellation_data(constellation)
 
 
+@app.get("/api/satnet/location")
+async def satnet_location(
+    lat: float = Query(..., ge=-90.0, le=90.0, description="Latitude"),
+    lon: float = Query(..., ge=-180.0, le=180.0, description="Longitude"),
+):
+    return await analyze_location(lat, lon)
+
+
+# ── Gravitational Wave Explorer ──────────────────────────────────────
+
+@app.get("/api/gravitational-waves")
+async def gravitational_waves():
+    return await get_gw_events()
+
+
+# ── Space Weather Command Center ─────────────────────────────────────
+
+@app.get("/api/space-weather")
+async def space_weather():
+    return await get_space_weather_center()
+
+
+# ── Launch Tracker ───────────────────────────────────────────────────
+
+@app.get("/api/launches")
+async def launches():
+    return await get_launches()
+
+
+# ── Asteroid Threat Dashboard ────────────────────────────────────────
+
+@app.get("/api/asteroid-threats")
+async def asteroid_threats():
+    return await get_asteroid_threats()
+
+
+# ── Nuclear Propulsion Lab ───────────────────────────────────────────
+
+@app.get("/api/nuclear-propulsion")
+async def nuclear_propulsion(
+    destination: str = Query("mars", description="Destination"),
+    payload_kg: float = Query(1000, description="Payload mass in kg"),
+):
+    return calculate_propulsion(destination, payload_kg)
+
+
+# ── Porkchop Plot Generator ─────────────────────────────────────────
+
+@app.get("/api/porkchop")
+async def porkchop(
+    departure: str = Query("earth", description="Departure body"),
+    arrival: str = Query("mars", description="Arrival body"),
+    year_start: int = Query(2026, description="Start year"),
+    year_end: int = Query(2028, description="End year"),
+):
+    return generate_porkchop(departure, arrival, year_start, year_end)
+
+
+# ── Radiation Environment Calculator ─────────────────────────────────
+
+@app.get("/api/radiation")
+async def radiation(
+    location: str = Query("mars_transit", description="Location"),
+    duration_days: int = Query(180, description="Duration in days"),
+    shielding_material: str = Query("aluminum", description="Shielding material"),
+    shielding_thickness_cm: float = Query(2.0, description="Shielding thickness in cm"),
+):
+    return calculate_radiation(location, duration_days, shielding_material, shielding_thickness_cm)
+
+
+# ── Tonight's Sky ────────────────────────────────────────────────────
+
+@app.get("/api/tonights-sky")
+async def tonights_sky(
+    lat: float = Query(28.61, description="Latitude"),
+    lon: float = Query(77.21, description="Longitude"),
+):
+    return await get_tonights_sky(lat, lon)
+
+
+# ── AI Mission Architect ─────────────────────────────────────────────
+
+@app.get("/api/mission-architect")
+async def mission_architect(
+    prompt: str = Query(..., description="Mission description in natural language"),
+):
+    return await design_mission(prompt)
+
+
 # ── Universe Digital Twin ────────────────────────────────────────────
 
 @app.get("/api/universe-twin")
@@ -1034,7 +1192,7 @@ async def satellite_ai_info(request: SatelliteAIInfoRequest):
                 "HTTP-Referer": "https://quarkorbit.in",
             },
             json={
-                "model": os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025"),
+                "model": os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603"),
                 "messages": [
                     {
                         "role": "user",
@@ -1102,7 +1260,7 @@ async def satellite_chat(request: SatelliteChatRequest):
                 "HTTP-Referer": "https://quarkorbit.in",
             },
             json={
-                "model": os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025"),
+                "model": os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603"),
                 "messages": messages,
                 "max_tokens": 400,
                 "temperature": 0.5,
@@ -1158,7 +1316,7 @@ async def navigator_plan(req: NavigatorPlanRequest):
         }]
         return result
     except Exception as e:
-        logging.error(f"Navigator plan error: {type(e).__name__}: {e}", exc_info=True)
+        logger.error(f"Navigator plan error: {type(e).__name__}: {e}", exc_info=True)
         # Fallback: return routes without AI explanation
         return {
             "response": f"**Route: {req.src.capitalize()} → {req.dest.capitalize()}**\n\n"
@@ -1224,3 +1382,480 @@ async def navigator_porkchop(
             return result
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+
+
+# ── AI Space Research Dashboard ──────────────────────────────────────
+
+@app.get("/api/ai-space-research")
+async def ai_space_research(domain: str = Query("all")):
+    """AI research aggregator for space tech — papers, repos, tools."""
+    return await fetch_ai_space_research(domain)
+
+
+# ── Solar Observatory ────────────────────────────────────────────────
+
+@app.get("/api/solar-observatory")
+async def solar_observatory():
+    """Solar Observatory Dashboard — live solar images, space weather, active regions."""
+    return await get_solar_dashboard()
+
+
+# ── Exoplanet Transit Detector ───────────────────────────────────────
+
+@app.get("/api/exoplanet-transit/featured")
+async def exoplanet_featured():
+    """Return curated list of notable exoplanets with transit parameters."""
+    return await get_featured_exoplanets()
+
+
+@app.get("/api/exoplanet-transit/search")
+async def exoplanet_search(q: str = Query("Kepler", description="Planet or star name")):
+    """Search exoplanets by name or host star."""
+    return await search_exoplanets(q)
+
+
+@app.get("/api/exoplanet-transit/light-curve")
+async def exoplanet_light_curve(target: str = Query("HAT-P-7", description="Target name")):
+    """Fetch light curve data for a target from MAST."""
+    return await get_light_curve(target)
+
+
+@app.get("/api/exoplanet-transit/analyze")
+async def exoplanet_analyze(target: str = Query("HAT-P-7", description="Target name")):
+    """Analyze transit dips in light curve — estimate period, depth, radius."""
+    return await analyze_transit(target)
+
+
+# ── N-Body Gravitational Simulator ───────────────────────────────────
+
+@app.get("/api/nbody/presets")
+async def nbody_presets():
+    """Return available preset N-body simulation systems."""
+    return get_preset_systems()
+
+
+@app.get("/api/nbody/simulate")
+async def nbody_simulate(
+    system: str = Query(..., description="Preset system ID"),
+    duration: float = Query(None, description="Simulation duration in days"),
+    steps: int = Query(None, description="Number of integration steps"),
+):
+    """Run N-body simulation for a preset system."""
+    result = run_simulation(system, duration, steps)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+class NBodyCustomRequest(BaseModel):
+    bodies: list[dict]
+    duration_days: float = 365
+    steps: int = 1000
+
+
+@app.post("/api/nbody/custom")
+async def nbody_custom(req: NBodyCustomRequest):
+    """Run N-body simulation with user-defined bodies."""
+    result = run_custom_simulation(req.bodies, req.duration_days, req.steps)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── Deep Space Network Live ──────────────────────────────────────────
+
+@app.get("/api/dsn-live")
+async def dsn_live():
+    """Real-time NASA Deep Space Network status."""
+    return await get_dsn_live()
+
+
+# ── Link Budget Calculator ───────────────────────────────────────────
+
+@app.get("/api/link-budget/presets")
+async def link_budget_presets():
+    """Link budget preset scenarios and frequency bands."""
+    return lb_presets()
+
+
+@app.get("/api/link-budget/calculate")
+async def link_budget_calculate(
+    tx_power_w: float = Query(1.0), tx_antenna_gain_dbi: float = Query(2.0),
+    tx_losses_db: float = Query(1.0), frequency_mhz: float = Query(437.0),
+    distance_km: float = Query(500.0), rx_antenna_gain_dbi: float = Query(12.0),
+    rx_noise_temp_k: float = Query(200.0), rx_losses_db: float = Query(1.0),
+    data_rate_bps: float = Query(9600.0), required_eb_no_db: float = Query(6.0),
+    atmospheric_loss_db: float = Query(0.3), rain_fade_db: float = Query(0.0),
+    pointing_loss_db: float = Query(0.5), preset: str = Query(None),
+):
+    """Calculate link budget from parameters or preset."""
+    return get_link_budget(
+        tx_power_w=tx_power_w, tx_antenna_gain_dbi=tx_antenna_gain_dbi,
+        tx_losses_db=tx_losses_db, frequency_mhz=frequency_mhz,
+        distance_km=distance_km, rx_antenna_gain_dbi=rx_antenna_gain_dbi,
+        rx_noise_temp_k=rx_noise_temp_k, rx_losses_db=rx_losses_db,
+        data_rate_bps=data_rate_bps, required_eb_no_db=required_eb_no_db,
+        atmospheric_loss_db=atmospheric_loss_db, rain_fade_db=rain_fade_db,
+        pointing_loss_db=pointing_loss_db, preset=preset,
+    )
+
+
+@app.get("/api/link-budget/ai")
+async def link_budget_ai(q: str = Query(..., description="Natural language query")):
+    """AI-powered link budget from natural language."""
+    return await ai_link_budget(q)
+
+
+# ── Space Weather Communications Impact ──────────────────────────────
+
+@app.get("/api/comms-impact")
+async def comms_impact():
+    """Space weather impact on communication frequency bands."""
+    return await get_comms_impact()
+
+
+# ── Communication Window Planner ─────────────────────────────────────
+
+@app.get("/api/comm-window")
+async def comm_window(
+    norad_id: int = Query(25544, description="NORAD catalog ID"),
+    lat: float = Query(28.5, description="Ground station latitude"),
+    lon: float = Query(-80.6, description="Ground station longitude"),
+    hours: int = Query(48, description="Prediction window in hours"),
+):
+    """Calculate satellite visibility passes for a ground station."""
+    return compute_passes(norad_id, lat, lon, hours)
+
+
+# ── SatNOGS Ground Station Explorer ─────────────────────────────────
+
+@app.get("/api/satnogs")
+async def satnogs():
+    """SatNOGS ground station network and recent observations."""
+    return await get_satnogs_stations()
+
+
+# ── RF Spectrum Visualizer ───────────────────────────────────────────
+
+@app.get("/api/rf-spectrum")
+async def rf_spectrum(
+    min_mhz: float = Query(0, description="Minimum frequency in MHz"),
+    max_mhz: float = Query(40000, description="Maximum frequency in MHz"),
+):
+    """ITU frequency allocation data for space services."""
+    return get_spectrum_allocations(min_mhz, max_mhz)
+
+
+# ── Optical Link Calculator ──────────────────────────────────────────
+
+@app.get("/api/optical-link/presets")
+async def optical_link_presets():
+    """Optical link budget preset scenarios and seeing profiles."""
+    return ol_presets()
+
+
+@app.get("/api/optical-link/calculate")
+async def optical_link_calculate(
+    tx_power_w: float = Query(0.5), tx_aperture_m: float = Query(0.108),
+    wavelength_nm: float = Query(1550.0), distance_km: float = Query(36000.0),
+    rx_aperture_m: float = Query(0.108), pointing_accuracy_urad: float = Query(2.0),
+    atmospheric_seeing: str = Query("good"), preset: str = Query(None),
+):
+    """Calculate optical communication link budget."""
+    return get_optical_link(
+        tx_power_w=tx_power_w, tx_aperture_m=tx_aperture_m,
+        wavelength_nm=wavelength_nm, distance_km=distance_km,
+        rx_aperture_m=rx_aperture_m, pointing_accuracy_urad=pointing_accuracy_urad,
+        atmospheric_seeing=atmospheric_seeing, preset=preset,
+    )
+
+
+# ── DTN Visualizer ───────────────────────────────────────────────────
+
+@app.get("/api/dtn")
+async def dtn_visualize(scenario: str = Query("earth_mars", description="DTN scenario ID")):
+    """Simulate delay-tolerant networking message propagation."""
+    result = simulate_dtn(scenario)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── Constellation Coverage Optimizer ──────────────────────────────────
+
+@app.get("/api/constellation/presets")
+async def constellation_presets():
+    """Satellite constellation presets."""
+    return co_presets()
+
+
+@app.get("/api/constellation")
+async def constellation_analyze(
+    altitude_km: float = Query(550.0), inclination_deg: float = Query(53.0),
+    num_planes: int = Query(72), sats_per_plane: int = Query(22),
+    min_elevation_deg: float = Query(25.0), preset: str = Query(None),
+):
+    """Analyze satellite constellation coverage."""
+    result = get_constellation(
+        altitude_km=altitude_km, inclination_deg=inclination_deg,
+        num_planes=num_planes, sats_per_plane=sats_per_plane,
+        min_elevation_deg=min_elevation_deg, preset=preset,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── AI Signal Classifier ─────────────────────────────────────────────
+
+@app.get("/api/signal-classifier/database")
+async def signal_database(category: str = Query("all", description="Signal category filter")):
+    """Browse the space signal type database."""
+    return get_signal_database(category)
+
+
+@app.get("/api/signal-classifier/classify")
+async def signal_classify(q: str = Query(..., description="Signal description to classify")):
+    """AI-powered signal classification from description."""
+    return await classify_signal(q)
+
+
+# ── Doppler Shift Calculator ─────────────────────────────────────────
+
+@app.get("/api/doppler")
+async def doppler_calculate(
+    frequency_mhz: float = Query(437.0, description="Carrier frequency in MHz"),
+    velocity_km_s: float = Query(None, description="Relative velocity in km/s"),
+    altitude_km: float = Query(None, description="Orbital altitude in km"),
+):
+    """Calculate Doppler shift for spacecraft communications."""
+    result = calculate_doppler(
+        frequency_mhz=frequency_mhz,
+        velocity_km_s=velocity_km_s,
+        altitude_km=altitude_km,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── Satellite Telemetry Decoder ──────────────────────────────────────
+
+@app.get("/api/telemetry")
+async def telemetry_beacons(
+    category: str = Query("all", description="Satellite category filter"),
+):
+    """Browse satellite beacon database by category."""
+    return get_satellite_beacons(category)
+
+
+@app.get("/api/telemetry/protocol")
+async def telemetry_protocol(
+    name: str = Query(..., description="Protocol name (e.g. ax25, ccsds)"),
+):
+    """Get detailed information about a telemetry protocol."""
+    result = decode_format_info(name)
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+# ── Antenna Design Assistant ─────────────────────────────────────────
+
+@app.get("/api/antenna")
+async def antenna_calculate(
+    type: str = Query("parabolic", description="Antenna type"),
+    frequency_mhz: float = Query(8400.0, description="Operating frequency in MHz"),
+    dimension_m: float = Query(3.0, description="Key dimension in meters"),
+):
+    """Calculate antenna parameters."""
+    result = calculate_antenna(
+        antenna_type=type,
+        frequency_mhz=frequency_mhz,
+        dimension_m=dimension_m,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+@app.get("/api/antenna/recommend")
+async def antenna_recommend(
+    frequency_mhz: float = Query(437.0),
+    gain_dbi: float = Query(None, description="Required gain in dBi"),
+    mission: str = Query("", description="Mission description"),
+):
+    """AI recommendation for antenna type and size."""
+    return recommend_antenna(frequency_mhz, gain_dbi, mission)
+
+
+# ── Quantum Key Distribution Simulator ───────────────────────────────
+
+@app.get("/api/qkd")
+async def qkd_simulate(
+    distance_km: float = Query(500.0, description="Link distance in km"),
+    photon_rate: float = Query(1e9, description="Photon emission rate"),
+    detector_efficiency: float = Query(0.1, description="Detector efficiency (0-1)"),
+    atmospheric_loss_db: float = Query(3.0, description="Atmospheric loss in dB"),
+    eavesdrop_fraction: float = Query(0.0, description="Eve intercept fraction (0-1)"),
+    dark_count_rate: float = Query(100, description="Dark count rate (Hz)"),
+    pointing_loss_db: float = Query(3.0, description="Pointing loss in dB"),
+):
+    """Simulate BB84 quantum key distribution protocol."""
+    result = simulate_qkd(
+        distance_km=distance_km,
+        photon_rate=photon_rate,
+        detector_efficiency=detector_efficiency,
+        atmospheric_loss_db=atmospheric_loss_db,
+        eavesdrop_fraction=eavesdrop_fraction,
+        dark_count_rate=dark_count_rate,
+        pointing_loss_db=pointing_loss_db,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── Porkchop Plot Generator ───────────────────────────────────────────
+
+@app.get("/api/porkchop")
+async def get_porkchop(
+    departure: str = Query("earth", description="Departure planet"),
+    arrival: str = Query("mars", description="Arrival planet"),
+    year_start: int = Query(2026, description="Start year"),
+    year_end: int = Query(2028, description="End year"),
+):
+    """Generate porkchop plot delta-v grid for interplanetary transfers."""
+    result = generate_porkchop(departure, arrival, year_start, year_end)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ── Military Aircraft Tracker ────────────────────────────────────────
+
+@app.get("/api/military-aircraft")
+async def get_military_aircraft():
+    """Live military aircraft tracking via OpenSky + defense news."""
+    return await fetch_military_aircraft()
+
+
+# ── Conflict & Strike Monitor ────────────────────────────────────────
+
+@app.get("/api/conflict-monitor")
+async def get_conflict_monitor():
+    """Live conflict events, thermal hotspots, and geopolitical news."""
+    return await fetch_conflict_data()
+
+
+# ── Defense News Intelligence ────────────────────────────────────────
+
+@app.get("/api/defense-news")
+async def get_defense_news():
+    """Aggregated defense news from multiple sources."""
+    return await fetch_defense_news()
+
+
+# ── AI Spectroscopy Lab ─────────────────────────────────────────────
+
+@app.get("/api/spectroscopy-lab")
+async def spectroscopy_lab(
+    search: str = Query(None, description="Search by class or subclass"),
+    spec_class: str = Query(None, alias="class", description="Filter by class: STAR, GALAXY, QSO"),
+):
+    """AI Spectroscopy Lab — real SDSS spectra with AI analysis."""
+    return await get_spectroscopy_lab(search, spec_class)
+
+
+# ── Supernova Tracker ───────────────────────────────────────────────
+
+@app.get("/api/supernova-tracker")
+async def supernova_tracker(
+    search: str = Query(None, description="Search by name or host galaxy"),
+    sn_type: str = Query(None, alias="type", description="Filter by type: Ia, II, Ib, Ic"),
+):
+    """Supernova Tracker — real catalog with AI progenitor analysis."""
+    return await get_supernova_tracker(search, sn_type)
+
+
+# ── Pulsar Timing Lab ────────────────────────────────────────────────
+
+@app.get("/api/pulsar-lab")
+async def pulsar_lab(
+    search: str = Query(None, description="Search by pulsar name"),
+    pulsar_type: str = Query(None, alias="type", description="Filter: millisecond, normal, magnetar, binary"),
+):
+    """Pulsar Timing Lab — ATNF catalog with spin-down physics."""
+    return await get_pulsar_lab(search, pulsar_type)
+
+
+# ── Gamma Ray Burst Command ─────────────────────────────────────────
+
+@app.get("/api/grb-command")
+async def grb_command(
+    search: str = Query(None, description="Search by GRB name"),
+    grb_type: str = Query(None, alias="type", description="Filter: short, long, ultra-long"),
+):
+    """Gamma Ray Burst Command — HEASARC catalog with AI progenitor classification."""
+    return await get_grb_command(search, grb_type)
+
+
+# ── Black Hole Atlas ─────────────────────────────────────────────────
+
+@app.get("/api/black-hole-atlas")
+async def black_hole_atlas(
+    search: str = Query(None, description="Search by name"),
+    bh_type: str = Query(None, alias="type", description="Filter: stellar, merger, supermassive"),
+):
+    """Black Hole Atlas — stellar, merger, and supermassive BH catalog."""
+    return await get_black_hole_atlas(search, bh_type)
+
+
+# ── Variable Star Observatory ────────────────────────────────────────
+
+@app.get("/api/variable-stars")
+async def variable_stars(
+    search: str = Query(None, description="Search by star name"),
+    var_type: str = Query(None, alias="type", description="Filter: Pulsating, Eclipsing, Eruptive, Cataclysmic, Rotating"),
+):
+    """Variable Star Observatory — AAVSO/SIMBAD catalog with AI classification."""
+    return await get_variable_stars(search, var_type)
+
+
+# ── Gravitational Lensing Lab ──────────────────────────────────────
+
+@app.get("/api/lensing-lab")
+async def lensing_lab(
+    lens_mass_solar: float = Query(None, description="Lens mass in solar masses"),
+    source_redshift: float = Query(None, description="Source redshift"),
+    lens_redshift: float = Query(None, description="Lens redshift"),
+):
+    """Gravitational Lensing Lab — Einstein ring calculator and lens catalog."""
+    return await get_lensing_lab(lens_mass_solar, source_redshift, lens_redshift)
+
+
+# ── Stellar Evolution Engine ──────────────────────────────────────
+
+@app.get("/api/stellar-evolution")
+async def stellar_evolution(
+    search: str = Query(None, description="Search by star name"),
+    spectral_class: str = Query(None, alias="class", description="Filter by spectral class: O, B, A, F, G, K, M"),
+):
+    """Stellar Evolution Engine — real star data with lifecycle prediction."""
+    return await get_stellar_evolution(search, spectral_class)
+
+
+# ── Multi-Messenger Astronomy Hub ────────────────────────────────────
+
+@app.get("/api/multi-messenger")
+async def multi_messenger():
+    """Multi-Messenger Astronomy Hub — unified GW, EM, neutrino & cosmic ray correlation."""
+    return await get_multi_messenger()
+
+
+# ── Dark Energy Survey ───────────────────────────────────────────────
+
+@app.get("/api/dark-energy")
+async def dark_energy():
+    """Dark Energy Survey — Type Ia supernova Hubble diagram and cosmic expansion."""
+    return await get_dark_energy_survey()
