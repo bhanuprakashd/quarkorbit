@@ -80,7 +80,7 @@ export default function ConstellationOptimizerPage() {
   const covPct = result?.coverage_pct ?? result?.coverage_percentage ?? 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', padding: isMobile ? 16 : 32 }}>
+    <div style={{ minHeight: '100vh', paddingTop: '72px', background: 'var(--bg-primary)', color: 'var(--text-primary)', padding: isMobile ? '88px 16px 16px' : '88px 32px 32px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>

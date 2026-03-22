@@ -587,6 +587,7 @@ export default function DarkEnergySurveyPage() {
   const styles = {
     page: {
       minHeight: '100vh',
+      paddingTop: '72px',
       backgroundColor: '#0a0a0f',
       color: '#f0f0f5',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
