@@ -20,7 +20,7 @@ export async function GET() {
     console.error('Failed to fetch debris data:', error);
     return NextResponse.json(
       { error: 'Failed to fetch debris data', debris: [], summary: { total_objects: 0, high_risk: 0, medium_risk: 0, low_risk: 0, next_close_approach: 'N/A' } },
-      { status: 500 }
+      { status: 502 }
     );
   }
 }

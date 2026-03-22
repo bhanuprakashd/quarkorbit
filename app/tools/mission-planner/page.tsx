@@ -198,6 +198,7 @@ export default function MissionPlannerPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages, session_id: sessionId }),
       });
+      if (!response.ok) throw new Error(`Server error (${response.status})`);
 
       const data = await response.json();
 

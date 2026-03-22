@@ -154,6 +154,7 @@ export default function CosmicEventsPage() {
 
     try {
       const res = await fetch('/api/cosmic-events');
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data: CosmicEventsResponse = await res.json();
       if ((data as unknown as { error: string }).error) {
         setError((data as unknown as { error: string }).error);

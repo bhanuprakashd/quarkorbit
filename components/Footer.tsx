@@ -8,7 +8,7 @@ const footerLinks = {
     { label: 'AeroAI Studio', href: '/products#aero' },
     { label: 'StarWhisper', href: '/products#astronomy' },
     { label: 'Quantum Tools', href: '/products#quantum' },
-    { label: 'SatNet Optimizer', href: '/products#communications' },
+    { label: 'Satellite Coverage Analyzer', href: '/products#communications' },
   ],
   research: [
     { label: 'Publications', href: '/research' },

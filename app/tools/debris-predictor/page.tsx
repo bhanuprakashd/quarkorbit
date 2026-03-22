@@ -53,7 +53,7 @@ export default function DebrisPredictorPage() {
 
   useEffect(() => {
     fetch('/api/debris')
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(`Server error (${r.status})`); return r.json(); })
       .then(data => {
         if (data.error) {
           setError(data.error);

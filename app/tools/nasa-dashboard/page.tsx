@@ -104,6 +104,7 @@ export default function NASADashboard() {
   async function fetchDashboardData() {
     try {
       const res = await fetch('/api/nasa-dashboard');
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
       setDashboardData(data);
     } catch (e) {

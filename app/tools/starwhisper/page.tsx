@@ -111,6 +111,10 @@ export default function StarWhisperPage() {
     setError(null);
     try {
       const r = await fetch(`/api/starwhisper?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`);
+      if (!r.ok) {
+        setError(`Server error (${r.status}). Please try again.`);
+        return;
+      }
       const json = await r.json();
       if (json.error) {
         setError(json.error);
@@ -141,8 +145,18 @@ export default function StarWhisperPage() {
         fetchData(la, lo);
       },
       (err) => {
-        setError(`Location error: ${err.message}`);
         setLocating(false);
+        if (err.code === 1) {
+          // User denied — fall back to a default location
+          setError('Location access denied. Using default location — enter your coordinates manually for accurate results.');
+          const defaultLat = '28.61';
+          const defaultLon = '77.21';
+          setLat(defaultLat);
+          setLon(defaultLon);
+          fetchData(defaultLat, defaultLon);
+        } else {
+          setError(`Location error: ${err.message}. Enter coordinates manually below.`);
+        }
       },
       { timeout: 10000 }
     );

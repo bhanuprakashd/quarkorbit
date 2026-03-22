@@ -21,7 +21,7 @@ interface Classification {
   hubble_type: string;
   morphology: string;
   features: string[];
-  bar: string;
+  bar: boolean | string;
   spiral_arms: string;
   bulge_prominence: string;
   notes: string;
@@ -43,12 +43,15 @@ export default function GalaxyClassifierPage() {
 
   useEffect(() => {
     fetch('/api/galaxy-classifier')
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(`Server error (${r.status})`);
+        return r.json();
+      })
       .then(data => {
         if (data.error) {
           setError(data.error);
         } else {
-          setGalaxies(data.galaxies ?? data ?? []);
+          setGalaxies(data.galaxies ?? []);
         }
       })
       .catch(e => setError(String(e)))
@@ -59,8 +62,11 @@ export default function GalaxyClassifierPage() {
     if (!searchQuery.trim()) {
       setLoading(true);
       fetch('/api/galaxy-classifier')
-        .then(r => r.json())
-        .then(data => setGalaxies(data.galaxies ?? data ?? []))
+        .then(r => {
+          if (!r.ok) throw new Error(`Server error (${r.status})`);
+          return r.json();
+        })
+        .then(data => setGalaxies(data.galaxies ?? []))
         .catch(e => setError(String(e)))
         .finally(() => setLoading(false));
       return;
@@ -68,11 +74,12 @@ export default function GalaxyClassifierPage() {
     setSearching(true);
     try {
       const r = await fetch(`/api/galaxy-classifier?action=search&q=${encodeURIComponent(searchQuery.trim())}`);
+      if (!r.ok) throw new Error(`Server error (${r.status})`);
       const data = await r.json();
       if (data.error) {
         setError(data.error);
       } else {
-        setGalaxies(data.galaxies ?? data ?? []);
+        setGalaxies(data.galaxies ?? []);
       }
     } catch (e) {
       setError(String(e));
@@ -97,6 +104,7 @@ export default function GalaxyClassifierPage() {
           dec: galaxy.dec,
         }),
       });
+      if (!r.ok) throw new Error(`Server error (${r.status})`);
       const data = await r.json();
       if (data.error) {
         setError(data.error);
@@ -448,7 +456,7 @@ export default function GalaxyClassifierPage() {
                         Bar
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 600 }}>
-                        {classification.bar || 'N/A'}
+                        {typeof classification.bar === 'boolean' ? (classification.bar ? 'Yes' : 'No') : (classification.bar || 'N/A')}
                       </div>
                     </div>
                     <div style={{

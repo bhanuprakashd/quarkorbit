@@ -44,7 +44,7 @@ export default function SpaceNavigatorPage() {
 
   useEffect(() => {
     fetch('/api/navigator/bodies?date=2026-06-15')
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(`Server error (${r.status})`); return r.json(); })
       .then((data) => setBodies(data.bodies || []))
       .catch(() => {});
   }, []);
@@ -72,6 +72,7 @@ export default function SpaceNavigatorPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ src: src.toLowerCase(), dest: dest.toLowerCase() }),
       });
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
 
       setMessages((prev) => [...prev, { role: 'assistant', content: data.response || data.error || 'Route computed.' }]);
@@ -129,6 +130,7 @@ export default function SpaceNavigatorPage() {
           } : undefined,
         }),
       });
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
       setMessages((prev) => [...prev, { role: 'assistant', content: data.response }]);
     } catch {
@@ -144,6 +146,7 @@ export default function SpaceNavigatorPage() {
       const res = await fetch(
         `/api/navigator/porkchop?src=${src.toLowerCase()}&dest=${dest.toLowerCase()}&year=2026`,
       );
+      if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
       setPorkchop({
         departureDates: data.departure_dates,

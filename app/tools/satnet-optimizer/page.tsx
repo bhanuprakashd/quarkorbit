@@ -1,795 +1,575 @@
-// app/tools/satnet-optimizer/page.tsx
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Satellite, Radio, Globe, BarChart3, Signal, MapPin, AlertTriangle } from 'lucide-react';
+import { Satellite, MapPin, Signal, BarChart3, AlertTriangle, Search, Crosshair, Clock, Zap } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 // ── Types ────────────────────────────────────────────────────────────────
 
-interface ConstellationSummary {
+interface VisibleSat {
+  name: string;
+  elevation_deg: number;
+  distance_km: number;
+  slant_range_km: number;
+  path_loss_db: number;
+}
+
+interface TimelineEntry {
+  t_minutes: number;
+  visible_count: number;
+}
+
+interface ConstellationResult {
   name: string;
   operator: string;
   color: string;
-  total_satellites: number;
   altitude_km: number;
   frequency_ghz: number;
+  total_in_constellation: number;
+  visible_now: number;
+  best_elevation_deg: number | null;
+  signal_quality_score: number;
+  visible_satellites: VisibleSat[];
+  timeline_24h: TimelineEntry[];
+  error?: string;
 }
 
-interface SummaryResponse {
-  constellations: Record<string, ConstellationSummary>;
-  cached_at: string;
+interface LocationResponse {
+  location: { lat: number; lon: number };
+  constellations: Record<string, ConstellationResult>;
+  timestamp: string;
 }
 
-interface CoverageGridCell {
-  lat: number;
-  lon: number;
-  count: number;
-}
+// ── Preset Locations ──────────────────────────────────────────────────────
 
-interface GapRegion {
-  lat: number;
-  lon: number;
-}
+const PRESETS = [
+  { label: 'New York', lat: 40.71, lon: -74.01 },
+  { label: 'London', lat: 51.51, lon: -0.13 },
+  { label: 'Tokyo', lat: 35.68, lon: 139.69 },
+  { label: 'Sydney', lat: -33.87, lon: 151.21 },
+  { label: 'Mumbai', lat: 19.08, lon: 72.88 },
+  { label: 'São Paulo', lat: -23.55, lon: -46.63 },
+  { label: 'Nairobi', lat: -1.29, lon: 36.82 },
+  { label: 'Svalbard', lat: 78.23, lon: 15.63 },
+  { label: 'McMurdo Station', lat: -77.85, lon: 166.67 },
+];
 
-interface LinkBudgetEntry {
-  elevation_deg: number;
-  slant_range_km: number;
-  free_space_path_loss_db: number;
-}
-
-interface CoverageResponse {
-  constellation: {
-    id: string;
-    name: string;
-    operator: string;
-    color: string;
-    altitude_km: number;
-    frequency_ghz: number;
-    min_elevation_deg: number;
-  };
-  total_satellites: number;
-  orbital_stats: {
-    avg_altitude_km: number;
-    min_altitude_km: number;
-    max_altitude_km: number;
-    avg_inclination: number;
-  };
-  coverage: {
-    grid: CoverageGridCell[];
-    coverage_percent: number;
-    gap_regions: GapRegion[];
-    footprint_radius_km: number;
-    total_satellites: number;
-  };
-  link_budget: LinkBudgetEntry[];
-  cached_at: string;
-}
-
-const CONSTELLATION_IDS = ['starlink', 'oneweb', 'gps', 'galileo', 'glonass', 'iridium', 'beidou'] as const;
-type ConstellationId = typeof CONSTELLATION_IDS[number];
-type TabId = 'overview' | 'coverage' | 'link-budget';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+const CONSTELLATION_ORDER = ['starlink', 'oneweb', 'gps', 'galileo', 'glonass', 'iridium', 'beidou'] as const;
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function getCellColor(count: number, isGap: boolean): string {
-  if (isGap) return 'rgba(239, 68, 68, 0.7)';
-  if (count === 0) return 'rgba(15, 23, 42, 0.8)';
-  if (count <= 2) return 'rgba(59, 130, 246, 0.6)';
-  if (count <= 5) return 'rgba(34, 197, 94, 0.6)';
-  return 'rgba(74, 222, 128, 0.9)';
+function scoreColor(score: number): string {
+  if (score >= 80) return '#22c55e';
+  if (score >= 60) return '#84cc16';
+  if (score >= 40) return '#eab308';
+  if (score >= 20) return '#f97316';
+  return '#ef4444';
 }
 
-function formatNumber(n: number, decimals = 1): string {
-  return n.toLocaleString(undefined, { maximumFractionDigits: decimals });
+function scoreLabel(score: number): string {
+  if (score >= 80) return 'Excellent';
+  if (score >= 60) return 'Good';
+  if (score >= 40) return 'Fair';
+  if (score >= 20) return 'Weak';
+  return 'No Signal';
+}
+
+function formatTime(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 }
 
 // ── Main Component ───────────────────────────────────────────────────────
 
-export default function SatNetOptimizerPage() {
+export default function SatCoverageAnalyzerPage() {
   const isMobile = useIsMobile();
 
-  const [summary, setSummary] = useState<SummaryResponse | null>(null);
-  const [coverageData, setCoverageData] = useState<CoverageResponse | null>(null);
-  const [selectedConstellation, setSelectedConstellation] = useState<ConstellationId | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [loading, setLoading] = useState(true);
-  const [coverageLoading, setCoverageLoading] = useState(false);
+  const [latInput, setLatInput] = useState('');
+  const [lonInput, setLonInput] = useState('');
+  const [data, setData] = useState<LocationResponse | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedConstellation, setSelectedConstellation] = useState<string | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
 
-  // Fetch all constellations summary
-  useEffect(() => {
+  const analyze = useCallback(async (lat: number, lon: number) => {
     setLoading(true);
-    fetch(`${API_BASE}/api/satnet`)
-      .then(res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data: SummaryResponse) => {
-        setSummary(data);
-        setError(null);
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Fetch specific constellation coverage
-  const fetchCoverage = useCallback(async (id: ConstellationId) => {
-    setCoverageLoading(true);
-    setCoverageData(null);
+    setError(null);
+    setSelectedConstellation(null);
     try {
-      const res = await fetch(`${API_BASE}/api/satnet?constellation=${id}`);
+      const res = await fetch(`/api/satnet?lat=${lat}&lon=${lon}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: CoverageResponse = await res.json();
-      setCoverageData(data);
-      setError(null);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load coverage data');
+      const json: LocationResponse = await res.json();
+      setData(json);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Analysis failed');
     } finally {
-      setCoverageLoading(false);
+      setLoading(false);
     }
   }, []);
 
-  const handleSelectConstellation = useCallback((id: ConstellationId) => {
-    setSelectedConstellation(id);
-    setActiveTab('overview');
-    fetchCoverage(id);
-  }, [fetchCoverage]);
+  const handleAnalyze = useCallback(() => {
+    const lat = parseFloat(latInput);
+    const lon = parseFloat(lonInput);
+    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      setError('Enter valid coordinates (lat: -90 to 90, lon: -180 to 180)');
+      return;
+    }
+    analyze(lat, lon);
+  }, [latInput, lonInput, analyze]);
 
-  const handleBack = useCallback(() => {
-    setSelectedConstellation(null);
-    setCoverageData(null);
-    setActiveTab('overview');
-  }, []);
+  const handlePreset = useCallback((p: typeof PRESETS[number]) => {
+    setLatInput(p.lat.toString());
+    setLonInput(p.lon.toString());
+    analyze(p.lat, p.lon);
+  }, [analyze]);
+
+  const handleUseMyLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setError('Geolocation not supported');
+      return;
+    }
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Math.round(pos.coords.latitude * 100) / 100;
+        const lon = Math.round(pos.coords.longitude * 100) / 100;
+        setLatInput(lat.toString());
+        setLonInput(lon.toString());
+        setGeoLoading(false);
+        analyze(lat, lon);
+      },
+      () => {
+        setError('Location access denied');
+        setGeoLoading(false);
+      },
+      { timeout: 10000 }
+    );
+  }, [analyze]);
+
+  const selected = selectedConstellation && data?.constellations?.[selectedConstellation]
+    ? data.constellations[selectedConstellation] : null;
 
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'var(--bg-primary)',
-      color: 'var(--text-primary)',
-      paddingTop: '72px',
-    }}>
-      <div style={{
-        maxWidth: 1200,
-        margin: '0 auto',
-        padding: isMobile ? '16px' : '32px 24px',
-      }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingTop: '72px' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: isMobile ? '16px' : '32px 24px' }}>
         {/* Header */}
-        <header style={{ marginBottom: 32 }}>
+        <header style={{ marginBottom: 28 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
             <div style={{
-              width: 44, height: 44,
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #7c3aed, #a78bfa)',
+              width: 44, height: 44, borderRadius: 12,
+              background: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
               <Satellite size={24} color="#fff" />
             </div>
             <div>
               <h1 style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, margin: 0 }}>
-                SatNet Optimizer
+                Satellite Coverage Analyzer
               </h1>
-              <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
-                Real-time constellation coverage analysis
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                See what&apos;s overhead — real-time visibility from any location on Earth
               </p>
             </div>
           </div>
         </header>
 
+        {/* Location Input */}
+        <div style={{
+          background: 'var(--bg-card)', border: '1px solid var(--border-color)',
+          borderRadius: 16, padding: 20, marginBottom: 24,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+            <MapPin size={16} color="#7c3aed" />
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Your Location</span>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+            <input
+              type="number"
+              placeholder="Latitude (-90 to 90)"
+              value={latInput}
+              onChange={e => setLatInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAnalyze()}
+              style={{
+                flex: '1 1 140px', padding: '10px 14px', borderRadius: 10,
+                border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)', fontSize: 14, outline: 'none',
+                minWidth: 0,
+              }}
+            />
+            <input
+              type="number"
+              placeholder="Longitude (-180 to 180)"
+              value={lonInput}
+              onChange={e => setLonInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAnalyze()}
+              style={{
+                flex: '1 1 140px', padding: '10px 14px', borderRadius: 10,
+                border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)', fontSize: 14, outline: 'none',
+                minWidth: 0,
+              }}
+            />
+            <button
+              onClick={handleAnalyze}
+              disabled={loading}
+              style={{
+                padding: '10px 20px', borderRadius: 10, border: 'none',
+                background: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
+                color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap',
+                opacity: loading ? 0.7 : 1,
+              }}
+            >
+              <Search size={15} />
+              Analyze
+            </button>
+            <button
+              onClick={handleUseMyLocation}
+              disabled={geoLoading}
+              style={{
+                padding: '10px 14px', borderRadius: 10,
+                border: '1px solid var(--border-color)', background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)', fontSize: 13, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap',
+              }}
+            >
+              <Crosshair size={14} />
+              {geoLoading ? 'Locating...' : 'Use My Location'}
+            </button>
+          </div>
+
+          {/* Presets */}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: '28px' }}>Quick:</span>
+            {PRESETS.map(p => (
+              <button
+                key={p.label}
+                onClick={() => handlePreset(p)}
+                style={{
+                  padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border-color)',
+                  background: data?.location?.lat === p.lat && data?.location?.lon === p.lon
+                    ? 'rgba(124,58,237,0.15)' : 'transparent',
+                  color: data?.location?.lat === p.lat && data?.location?.lon === p.lon
+                    ? '#7c3aed' : 'var(--text-muted)',
+                  fontSize: 11, cursor: 'pointer',
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Error */}
         {error && (
           <div style={{
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: 12, padding: '12px 16px',
-            marginBottom: 24, display: 'flex', alignItems: 'center', gap: 8,
-            color: '#f87171', fontSize: 14,
+            background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
+            borderRadius: 12, padding: '12px 16px', marginBottom: 20,
+            display: 'flex', alignItems: 'center', gap: 8, color: '#f87171', fontSize: 13,
           }}>
-            <AlertTriangle size={16} />
+            <AlertTriangle size={15} />
             {error}
           </div>
         )}
 
         {/* Loading */}
         {loading && (
-          <div style={{
-            display: 'flex', justifyContent: 'center', alignItems: 'center',
-            padding: 80, color: 'var(--text-muted)',
-          }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 60, gap: 12 }}>
             <div style={{
-              width: 32, height: 32, borderRadius: '50%',
-              border: '3px solid var(--border-color)',
-              borderTopColor: '#7c3aed',
+              width: 36, height: 36, borderRadius: '50%',
+              border: '3px solid var(--border-color)', borderTopColor: '#7c3aed',
               animation: 'spin 1s linear infinite',
             }} />
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              Analyzing satellite visibility... this may take a moment
+            </span>
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
           </div>
         )}
 
-        {!loading && summary && (
+        {/* Results */}
+        {!loading && data && (
           <>
-            {/* Constellation Selector */}
+            {/* Location badge */}
             <div style={{
-              display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 28,
+              display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20,
+              fontSize: 13, color: 'var(--text-muted)',
             }}>
-              {selectedConstellation && (
-                <button
-                  onClick={handleBack}
-                  style={{
-                    padding: '8px 16px', borderRadius: 10,
-                    border: '1px solid var(--border-color)',
-                    background: 'var(--bg-card)',
-                    color: 'var(--text-muted)', cursor: 'pointer',
-                    fontSize: 13, fontWeight: 500,
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  All
-                </button>
-              )}
-              {CONSTELLATION_IDS.map(id => {
-                const info = summary.constellations[id];
-                if (!info) return null;
-                const isActive = selectedConstellation === id;
+              <MapPin size={14} />
+              Showing coverage for <strong style={{ color: 'var(--text-primary)' }}>{data.location.lat}°, {data.location.lon}°</strong>
+              <span style={{ fontSize: 11 }}>· analyzed at {new Date(data.timestamp).toLocaleTimeString()}</span>
+            </div>
+
+            {/* Summary Scorecards */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(260px, 1fr))',
+              gap: 12, marginBottom: 24,
+            }}>
+              {CONSTELLATION_ORDER.map(cid => {
+                const c = data.constellations[cid];
+                if (!c) return null;
+                const isSelected = selectedConstellation === cid;
                 return (
-                  <button
-                    key={id}
-                    onClick={() => handleSelectConstellation(id)}
+                  <div
+                    key={cid}
+                    onClick={() => setSelectedConstellation(isSelected ? null : cid)}
                     style={{
-                      padding: '8px 16px', borderRadius: 10,
-                      border: `1px solid ${isActive ? info.color : 'var(--border-color)'}`,
-                      background: isActive ? `${info.color}20` : 'var(--bg-card)',
-                      color: isActive ? info.color : 'var(--text-primary)',
-                      cursor: 'pointer', fontSize: 13, fontWeight: 500,
-                      transition: 'all 0.2s',
-                      display: 'flex', alignItems: 'center', gap: 6,
+                      background: 'var(--bg-card)',
+                      border: isSelected ? `2px solid ${c.color}` : '1px solid var(--border-color)',
+                      borderRadius: 14, padding: 18, cursor: 'pointer',
+                      transition: 'all 0.15s',
                     }}
                   >
-                    <span style={{
-                      width: 8, height: 8, borderRadius: '50%',
-                      background: info.color, flexShrink: 0,
-                    }} />
-                    {info.name}
-                    <span style={{
-                      fontSize: 11, color: 'var(--text-muted)',
-                      fontWeight: 400,
-                    }}>
-                      {info.total_satellites}
-                    </span>
-                  </button>
+                    {/* Header */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{
+                          width: 10, height: 10, borderRadius: '50%', background: c.color, flexShrink: 0,
+                        }} />
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 600 }}>{c.name}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{c.operator}</div>
+                        </div>
+                      </div>
+                      {/* Signal score badge */}
+                      <div style={{
+                        padding: '4px 10px', borderRadius: 8,
+                        background: `${scoreColor(c.signal_quality_score)}18`,
+                        color: scoreColor(c.signal_quality_score),
+                        fontSize: 13, fontWeight: 700,
+                      }}>
+                        {c.signal_quality_score}
+                      </div>
+                    </div>
+
+                    {/* Stats */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Visible Now</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: c.visible_now > 0 ? '#22c55e' : '#ef4444' }}>
+                          {c.visible_now}
+                          <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-muted)' }}> / {c.total_in_constellation}</span>
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Best Elevation</div>
+                        <div style={{ fontSize: 18, fontWeight: 700 }}>
+                          {c.best_elevation_deg !== null ? `${c.best_elevation_deg}°` : '—'}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Signal Quality</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: scoreColor(c.signal_quality_score) }}>
+                          {scoreLabel(c.signal_quality_score)}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Altitude</div>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{c.altitude_km.toLocaleString()} km</div>
+                      </div>
+                    </div>
+
+                    {/* Mini timeline sparkline */}
+                    {c.timeline_24h.length > 0 && (
+                      <div style={{ marginTop: 12 }}>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>24h Coverage</div>
+                        <div style={{ display: 'flex', gap: 1, height: 20, alignItems: 'flex-end' }}>
+                          {c.timeline_24h.map((t, i) => {
+                            const maxV = Math.max(1, ...c.timeline_24h.map(x => x.visible_count));
+                            const h = Math.max(2, (t.visible_count / maxV) * 20);
+                            return (
+                              <div key={i} style={{
+                                flex: 1, height: h, borderRadius: 1,
+                                background: t.visible_count > 0 ? c.color : 'rgba(239,68,68,0.4)',
+                                opacity: t.visible_count > 0 ? 0.7 : 0.5,
+                              }} />
+                            );
+                          })}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--text-muted)', marginTop: 2 }}>
+                          <span>00:00</span>
+                          <span>12:00</span>
+                          <span>24:00</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
 
-            {/* No constellation selected: overview cards */}
-            {!selectedConstellation && (
-              <AllConstellationsOverview summary={summary} isMobile={isMobile} />
-            )}
-
-            {/* Constellation selected: tabs */}
-            {selectedConstellation && (
-              <>
-                {/* Tab bar */}
-                <div style={{
-                  display: 'flex', gap: 4,
-                  borderBottom: '1px solid var(--border-color)',
-                  marginBottom: 24,
-                }}>
-                  {([
-                    { id: 'overview' as TabId, label: 'Overview', icon: <Globe size={15} /> },
-                    { id: 'coverage' as TabId, label: 'Coverage Map', icon: <MapPin size={15} /> },
-                    { id: 'link-budget' as TabId, label: 'Link Budget', icon: <Signal size={15} /> },
-                  ]).map(tab => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      style={{
-                        padding: '10px 18px',
-                        border: 'none',
-                        borderBottom: activeTab === tab.id ? '2px solid #7c3aed' : '2px solid transparent',
-                        background: 'transparent',
-                        color: activeTab === tab.id ? '#7c3aed' : 'var(--text-muted)',
-                        cursor: 'pointer', fontSize: 13, fontWeight: 500,
-                        display: 'flex', alignItems: 'center', gap: 6,
-                        transition: 'all 0.2s',
-                      }}
-                    >
-                      {tab.icon}
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {coverageLoading && (
-                  <div style={{
-                    display: 'flex', justifyContent: 'center', padding: 60,
-                  }}>
-                    <div style={{
-                      width: 28, height: 28, borderRadius: '50%',
-                      border: '3px solid var(--border-color)',
-                      borderTopColor: '#7c3aed',
-                      animation: 'spin 1s linear infinite',
-                    }} />
-                  </div>
-                )}
-
-                {!coverageLoading && coverageData && (
-                  <>
-                    {activeTab === 'overview' && (
-                      <OverviewTab data={coverageData} isMobile={isMobile} />
-                    )}
-                    {activeTab === 'coverage' && (
-                      <CoverageMapTab data={coverageData} isMobile={isMobile} />
-                    )}
-                    {activeTab === 'link-budget' && (
-                      <LinkBudgetTab data={coverageData} isMobile={isMobile} />
-                    )}
-                  </>
-                )}
-              </>
+            {/* Expanded Constellation Detail */}
+            {selected && selectedConstellation && (
+              <ConstellationDetail
+                cid={selectedConstellation}
+                data={selected}
+                isMobile={isMobile}
+              />
             )}
           </>
+        )}
+
+        {/* Empty state */}
+        {!loading && !data && !error && (
+          <div style={{
+            background: 'var(--bg-card)', border: '1px solid var(--border-color)',
+            borderRadius: 16, padding: isMobile ? '40px 20px' : '60px 40px',
+            textAlign: 'center',
+          }}>
+            <Satellite size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 8px 0' }}>
+              Enter a location to begin
+            </h2>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, maxWidth: 400, marginInline: 'auto' }}>
+              Pick a city from the presets, use your current location, or enter coordinates to see which satellite constellations cover that area.
+            </p>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-// ── All Constellations Overview ──────────────────────────────────────────
+// ── Constellation Detail Panel ───────────────────────────────────────────
 
-function AllConstellationsOverview({
-  summary,
-  isMobile,
-}: {
-  summary: SummaryResponse;
+function ConstellationDetail({ cid, data, isMobile }: {
+  cid: string;
+  data: ConstellationResult;
   isMobile: boolean;
 }) {
-  const entries = Object.entries(summary.constellations);
-
   return (
     <div style={{
-      display: 'grid',
-      gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))',
-      gap: 16,
+      background: 'var(--bg-card)', border: `1px solid ${data.color}40`,
+      borderRadius: 16, padding: 24, marginBottom: 24,
     }}>
-      {entries.map(([id, info]) => (
-        <div
-          key={id}
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 12,
-            padding: 20,
-            borderLeft: `3px solid ${info.color}`,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 10,
-              background: `${info.color}18`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Satellite size={18} color={info.color} />
-            </div>
-            <div>
-              <h3 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{info.name}</h3>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>{info.operator}</p>
-            </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+        <div style={{ width: 12, height: 12, borderRadius: '50%', background: data.color }} />
+        <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{data.name}</h2>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>— {data.operator}</span>
+      </div>
+
+      {/* Visible Satellites Table */}
+      {data.visible_satellites.length > 0 ? (
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+            <Zap size={14} color={data.color} />
+            <span style={{ fontSize: 14, fontWeight: 600 }}>
+              Visible Satellites ({data.visible_now})
+            </span>
           </div>
-          <div style={{
-            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12,
-          }}>
-            <StatMini label="Satellites" value={info.total_satellites.toLocaleString()} />
-            <StatMini label="Altitude" value={`${formatNumber(info.altitude_km, 0)} km`} />
-            <StatMini label="Frequency" value={`${info.frequency_ghz} GHz`} />
-            <StatMini label="ID" value={id} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StatMini({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>{label}</div>
-      <div style={{ fontSize: 14, fontWeight: 600 }}>{value}</div>
-    </div>
-  );
-}
-
-// ── Overview Tab ─────────────────────────────────────────────────────────
-
-function OverviewTab({ data, isMobile }: { data: CoverageResponse; isMobile: boolean }) {
-  const { constellation, total_satellites, orbital_stats, coverage } = data;
-
-  const stats = [
-    { label: 'Total Satellites', value: total_satellites.toLocaleString(), icon: <Satellite size={18} /> },
-    { label: 'Avg Altitude', value: `${formatNumber(orbital_stats.avg_altitude_km)} km`, icon: <Globe size={18} /> },
-    { label: 'Avg Inclination', value: `${formatNumber(orbital_stats.avg_inclination)}°`, icon: <Radio size={18} /> },
-    { label: 'Coverage', value: `${formatNumber(coverage.coverage_percent)}%`, icon: <MapPin size={18} /> },
-    { label: 'Footprint Radius', value: `${formatNumber(coverage.footprint_radius_km)} km`, icon: <Signal size={18} /> },
-    { label: 'Frequency', value: `${constellation.frequency_ghz} GHz`, icon: <BarChart3 size={18} /> },
-  ];
-
-  return (
-    <div>
-      {/* Stats cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3, 1fr)',
-        gap: 14, marginBottom: 28,
-      }}>
-        {stats.map(s => (
-          <div key={s.label} style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 12, padding: 18,
-          }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              marginBottom: 8, color: '#7c3aed',
-            }}>
-              {s.icon}
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{s.label}</span>
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>{s.value}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Orbital stats grid */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 12, padding: 20,
-      }}>
-        <h3 style={{ fontSize: 15, fontWeight: 600, margin: '0 0 16px 0' }}>
-          Orbital Parameters
-        </h3>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
-          gap: 16,
-        }}>
-          <OrbitalStat
-            label="Min Altitude"
-            value={`${formatNumber(orbital_stats.min_altitude_km)} km`}
-          />
-          <OrbitalStat
-            label="Max Altitude"
-            value={`${formatNumber(orbital_stats.max_altitude_km)} km`}
-          />
-          <OrbitalStat
-            label="Altitude Range"
-            value={`${formatNumber(orbital_stats.max_altitude_km - orbital_stats.min_altitude_km)} km`}
-          />
-          <OrbitalStat
-            label="Min Elevation"
-            value={`${data.constellation.min_elevation_deg}°`}
-          />
-          <OrbitalStat
-            label="Operator"
-            value={constellation.operator}
-          />
-          <OrbitalStat
-            label="Gap Regions"
-            value={coverage.gap_regions.length.toString()}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function OrbitalStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{
-      background: 'var(--bg-secondary)',
-      borderRadius: 8, padding: '12px 14px',
-    }}>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 600 }}>{value}</div>
-    </div>
-  );
-}
-
-// ── Coverage Map Tab ─────────────────────────────────────────────────────
-
-function CoverageMapTab({ data, isMobile }: { data: CoverageResponse; isMobile: boolean }) {
-  const { coverage, constellation } = data;
-
-  // Build 36x18 grid (lon x lat at 10deg resolution)
-  // lat: -90 to 80 (18 rows), lon: -180 to 170 (36 cols)
-  const gridMap = new Map<string, number>();
-  coverage.grid.forEach(cell => {
-    const latBin = Math.floor((cell.lat + 90) / 10);
-    const lonBin = Math.floor((cell.lon + 180) / 10);
-    const key = `${latBin},${lonBin}`;
-    gridMap.set(key, (gridMap.get(key) || 0) + cell.count);
-  });
-
-  const gapSet = new Set<string>();
-  coverage.gap_regions.forEach(g => {
-    const latBin = Math.floor((g.lat + 90) / 10);
-    const lonBin = Math.floor((g.lon + 180) / 10);
-    gapSet.add(`${latBin},${lonBin}`);
-  });
-
-  const maxCount = Math.max(1, ...Array.from(gridMap.values()));
-  const rows = 18; // lat bins
-  const cols = 36; // lon bins
-  const cellSize = isMobile ? 7 : 12;
-
-  return (
-    <div>
-      {/* Legend */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16,
-        flexWrap: 'wrap',
-      }}>
-        <span style={{ fontSize: 13, fontWeight: 600 }}>
-          Coverage: {formatNumber(coverage.coverage_percent)}%
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
-          <LegendItem color="rgba(15, 23, 42, 0.8)" label="0 sats" />
-          <LegendItem color="rgba(59, 130, 246, 0.6)" label="1-2" />
-          <LegendItem color="rgba(34, 197, 94, 0.6)" label="3-5" />
-          <LegendItem color="rgba(74, 222, 128, 0.9)" label="6+" />
-          <LegendItem color="rgba(239, 68, 68, 0.7)" label="Gap" />
-        </div>
-      </div>
-
-      {/* Grid */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 12, padding: 16,
-        overflowX: 'auto',
-      }}>
-        <div style={{
-          display: 'flex', flexDirection: 'column', gap: 1,
-          width: 'fit-content', margin: '0 auto',
-        }}>
-          {/* Lat labels (top) */}
-          <div style={{ display: 'flex', gap: 1, marginLeft: 30 }}>
-            {Array.from({ length: cols }, (_, c) => {
-              const lon = c * 10 - 180;
-              return c % 6 === 0 ? (
-                <div key={c} style={{
-                  width: cellSize, fontSize: 8, color: 'var(--text-muted)',
-                  textAlign: 'center', minWidth: cellSize,
-                }}>
-                  {lon}
-                </div>
-              ) : (
-                <div key={c} style={{ width: cellSize, minWidth: cellSize }} />
-              );
-            })}
-          </div>
-
-          {Array.from({ length: rows }, (_, r) => {
-            const latBin = rows - 1 - r; // top = 80, bottom = -90
-            const lat = latBin * 10 - 90;
-            return (
-              <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <div style={{
-                  width: 28, fontSize: 8, color: 'var(--text-muted)',
-                  textAlign: 'right', paddingRight: 2, flexShrink: 0,
-                }}>
-                  {r % 3 === 0 ? `${lat}°` : ''}
-                </div>
-                {Array.from({ length: cols }, (_, c) => {
-                  const key = `${latBin},${c}`;
-                  const count = gridMap.get(key) || 0;
-                  const isGap = gapSet.has(key);
-                  return (
-                    <div
-                      key={c}
-                      title={`Lat ${lat}° Lon ${c * 10 - 180}°: ${count} satellites${isGap ? ' (GAP)' : ''}`}
-                      style={{
-                        width: cellSize, height: cellSize,
-                        minWidth: cellSize,
-                        background: getCellColor(count, isGap),
-                        borderRadius: 1,
-                        transition: 'background 0.15s',
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Summary under map */}
-        <div style={{
-          display: 'flex', gap: 20, marginTop: 16,
-          justifyContent: 'center', fontSize: 13,
-          color: 'var(--text-muted)', flexWrap: 'wrap',
-        }}>
-          <span>Footprint radius: <strong style={{ color: 'var(--text-primary)' }}>{formatNumber(coverage.footprint_radius_km)} km</strong></span>
-          <span>Gap regions: <strong style={{ color: coverage.gap_regions.length > 0 ? '#f87171' : 'var(--text-primary)' }}>{coverage.gap_regions.length}</strong></span>
-          <span>Active satellites: <strong style={{ color: 'var(--text-primary)' }}>{coverage.total_satellites}</strong></span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function LegendItem({ color, label }: { color: string; label: string }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      <div style={{ width: 12, height: 12, borderRadius: 2, background: color }} />
-      <span style={{ color: 'var(--text-muted)' }}>{label}</span>
-    </div>
-  );
-}
-
-// ── Link Budget Tab ──────────────────────────────────────────────────────
-
-function LinkBudgetTab({ data, isMobile }: { data: CoverageResponse; isMobile: boolean }) {
-  const { link_budget, constellation } = data;
-
-  if (!link_budget || link_budget.length === 0) {
-    return (
-      <div style={{
-        background: 'var(--bg-card)', border: '1px solid var(--border-color)',
-        borderRadius: 12, padding: 40, textAlign: 'center',
-        color: 'var(--text-muted)', fontSize: 14,
-      }}>
-        No link budget data available for {constellation.name}.
-      </div>
-    );
-  }
-
-  const maxPathLoss = Math.max(...link_budget.map(e => e.free_space_path_loss_db));
-  const minPathLoss = Math.min(...link_budget.map(e => e.free_space_path_loss_db));
-  const sorted = [...link_budget].sort((a, b) => a.elevation_deg - b.elevation_deg);
-
-  return (
-    <div>
-      {/* Bar chart visualization */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 12, padding: 20, marginBottom: 20,
-      }}>
-        <h3 style={{ fontSize: 15, fontWeight: 600, margin: '0 0 4px 0' }}>
-          Signal Strength by Elevation
-        </h3>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 20px 0' }}>
-          Lower path loss = stronger signal. Higher elevation angles provide better link quality.
-        </p>
-        <div style={{
-          display: 'flex', alignItems: 'flex-end', gap: isMobile ? 4 : 8,
-          height: 160, padding: '0 8px',
-        }}>
-          {sorted.map((entry, i) => {
-            // Invert: lower path loss = taller bar (better signal)
-            const strength = maxPathLoss - entry.free_space_path_loss_db;
-            const range = maxPathLoss - minPathLoss || 1;
-            const heightPct = ((strength / range) * 80) + 15; // min 15%
-            const hue = (heightPct / 100) * 120; // red to green
-            return (
-              <div key={i} style={{
-                flex: 1, display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'flex-end', height: '100%',
-              }}>
-                <div
-                  title={`${entry.elevation_deg}° | ${formatNumber(entry.slant_range_km)} km | ${formatNumber(entry.free_space_path_loss_db)} dB`}
-                  style={{
-                    width: '100%', maxWidth: 40,
-                    height: `${heightPct}%`,
-                    background: `linear-gradient(180deg, hsl(${hue}, 70%, 55%), hsl(${hue}, 70%, 35%))`,
-                    borderRadius: '4px 4px 0 0',
-                    transition: 'height 0.3s',
-                    cursor: 'pointer',
-                    position: 'relative',
-                  }}
-                >
-                  {!isMobile && (
-                    <div style={{
-                      position: 'absolute', top: -20, left: '50%',
-                      transform: 'translateX(-50%)',
-                      fontSize: 9, color: 'var(--text-muted)',
-                      whiteSpace: 'nowrap',
-                    }}>
-                      {formatNumber(entry.free_space_path_loss_db, 0)} dB
-                    </div>
-                  )}
-                </div>
-                <div style={{
-                  fontSize: 10, color: 'var(--text-muted)',
-                  marginTop: 4, textAlign: 'center',
-                }}>
-                  {entry.elevation_deg}°
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Table */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 12, overflow: 'hidden',
-      }}>
-        <div style={{
-          overflowX: 'auto',
-        }}>
-          <table style={{
-            width: '100%', borderCollapse: 'collapse', fontSize: 13,
-          }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <th style={thStyle}>Elevation (°)</th>
-                <th style={thStyle}>Slant Range (km)</th>
-                <th style={thStyle}>Free Space Path Loss (dB)</th>
-                <th style={thStyle}>Signal Quality</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((entry, i) => {
-                const strength = maxPathLoss - entry.free_space_path_loss_db;
-                const range = maxPathLoss - minPathLoss || 1;
-                const quality = strength / range;
-                const qualityLabel = quality > 0.7 ? 'Excellent' : quality > 0.4 ? 'Good' : quality > 0.15 ? 'Fair' : 'Poor';
-                const qualityColor = quality > 0.7 ? '#4ade80' : quality > 0.4 ? '#facc15' : quality > 0.15 ? '#fb923c' : '#f87171';
-
-                return (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                  <th style={thStyle}>Satellite</th>
+                  <th style={thStyle}>Elevation</th>
+                  <th style={thStyle}>Distance</th>
+                  <th style={thStyle}>Slant Range</th>
+                  <th style={thStyle}>Path Loss</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.visible_satellites.map((sat, i) => (
                   <tr key={i} style={{
                     borderBottom: '1px solid var(--border-color)',
                     background: i % 2 === 0 ? 'transparent' : 'var(--bg-secondary)',
                   }}>
-                    <td style={tdStyle}>{entry.elevation_deg}°</td>
-                    <td style={tdStyle}>{formatNumber(entry.slant_range_km)}</td>
-                    <td style={tdStyle}>{formatNumber(entry.free_space_path_loss_db)}</td>
                     <td style={tdStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{
-                          width: 60, height: 6, borderRadius: 3,
-                          background: 'var(--bg-primary)', overflow: 'hidden',
-                        }}>
-                          <div style={{
-                            width: `${quality * 100}%`, height: '100%',
-                            background: qualityColor, borderRadius: 3,
-                            transition: 'width 0.3s',
-                          }} />
-                        </div>
-                        <span style={{ color: qualityColor, fontSize: 12, fontWeight: 500 }}>
-                          {qualityLabel}
-                        </span>
-                      </div>
+                      <span style={{ fontWeight: 500 }}>{sat.name.length > 30 ? sat.name.slice(0, 30) + '...' : sat.name}</span>
                     </td>
+                    <td style={tdStyle}>
+                      <span style={{
+                        color: sat.elevation_deg > 45 ? '#22c55e' : sat.elevation_deg > 20 ? '#eab308' : '#f97316',
+                        fontWeight: 600,
+                      }}>
+                        {sat.elevation_deg}°
+                      </span>
+                    </td>
+                    <td style={tdStyle}>{sat.distance_km.toLocaleString()} km</td>
+                    <td style={tdStyle}>{sat.slant_range_km.toLocaleString()} km</td>
+                    <td style={tdStyle}>{sat.path_loss_db} dB</td>
                   </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div style={{
+          padding: '20px', textAlign: 'center', color: 'var(--text-muted)',
+          fontSize: 13, marginBottom: 24,
+          background: 'rgba(239,68,68,0.05)', borderRadius: 10,
+        }}>
+          No satellites currently visible from this location for {data.name}.
+        </div>
+      )}
+
+      {/* 24h Timeline */}
+      {data.timeline_24h.length > 0 && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+            <Clock size={14} color={data.color} />
+            <span style={{ fontSize: 14, fontWeight: 600 }}>24-Hour Visibility Timeline</span>
+          </div>
+          <div style={{
+            background: 'var(--bg-secondary)', borderRadius: 12, padding: 16,
+          }}>
+            <div style={{ display: 'flex', gap: 2, height: 80, alignItems: 'flex-end' }}>
+              {data.timeline_24h.map((t, i) => {
+                const maxV = Math.max(1, ...data.timeline_24h.map(x => x.visible_count));
+                const h = Math.max(3, (t.visible_count / maxV) * 80);
+                return (
+                  <div
+                    key={i}
+                    title={`${formatTime(t.t_minutes)}: ${t.visible_count} satellites visible`}
+                    style={{
+                      flex: 1, height: h, borderRadius: '2px 2px 0 0',
+                      background: t.visible_count > 0
+                        ? `linear-gradient(180deg, ${data.color}, ${data.color}88)`
+                        : 'rgba(239,68,68,0.3)',
+                      cursor: 'pointer',
+                      transition: 'height 0.2s',
+                    }}
+                  />
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
+              <span>00:00 UTC</span>
+              <span>06:00</span>
+              <span>12:00</span>
+              <span>18:00</span>
+              <span>24:00</span>
+            </div>
+            {/* Stats row */}
+            <div style={{ display: 'flex', gap: 20, marginTop: 12, fontSize: 12, color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+              <span>Min visible: <strong style={{ color: 'var(--text-primary)' }}>{Math.min(...data.timeline_24h.map(t => t.visible_count))}</strong></span>
+              <span>Max visible: <strong style={{ color: 'var(--text-primary)' }}>{Math.max(...data.timeline_24h.map(t => t.visible_count))}</strong></span>
+              <span>Avg visible: <strong style={{ color: 'var(--text-primary)' }}>{Math.round(data.timeline_24h.reduce((s, t) => s + t.visible_count, 0) / data.timeline_24h.length)}</strong></span>
+              {data.timeline_24h.some(t => t.visible_count === 0) && (
+                <span style={{ color: '#ef4444' }}>
+                  Coverage gaps: {data.timeline_24h.filter(t => t.visible_count === 0).length} intervals
+                </span>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
 const thStyle: React.CSSProperties = {
-  padding: '12px 16px',
-  textAlign: 'left',
-  fontWeight: 600,
-  fontSize: 12,
-  color: 'var(--text-muted)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.5px',
+  padding: '10px 14px', textAlign: 'left', fontWeight: 600,
+  fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px',
 };
 
 const tdStyle: React.CSSProperties = {
-  padding: '10px 16px',
+  padding: '9px 14px',
 };

@@ -59,7 +59,7 @@ export default function UniverseTwinPage() {
 
   useEffect(() => {
     fetch('/api/universe-twin')
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(`Server error (${r.status})`); return r.json(); })
       .then(d => {
         if (d.error) setError(d.error);
         else setData(d);

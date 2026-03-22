@@ -144,7 +144,7 @@ function SatelliteTrackerContent() {
   // Fetch TLEs
   useEffect(() => {
     fetch('/api/satellites')
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(`Server error (${r.status})`); return r.json(); })
       .then(data => {
         if (data.error) { setError(data.error); return; }
         const sats: TLESatellite[] = data.satellites || [];
@@ -183,7 +183,7 @@ function SatelliteTrackerContent() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: selected.sat.name, noradId: selected.sat.id }),
     })
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(`Server error (${r.status})`); return r.json(); })
       .then(d => { if (!d.error) setAiDesc(d.description); })
       .catch(() => {})
       .finally(() => setAiLoading(false));
