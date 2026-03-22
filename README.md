@@ -199,16 +199,42 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 > No API keys required. All 50+ tools work immediately with public science APIs.
 
-### Environment Variables (optional)
+### API Keys (all optional)
+
+QuarkOrbit works out of the box with zero configuration. All 50+ tools use **free public APIs** that require no authentication. API keys are only needed to unlock AI-powered analysis and higher rate limits.
+
+Create a `.env` file in `quarkorbit-backend/`:
 
 ```bash
-# AI analysis — adds intelligent narratives to tools (optional)
-OPENROUTER_API_KEY=your_key_here
+# ── AI Analysis (optional) ──────────────────────────────────────────
+# Adds AI-generated narratives, classifications, and explanations to tools.
+# Without this, tools still work — they just skip the AI analysis sections.
+#
+# Get a free key: https://openrouter.ai/keys
+OPENROUTER_API_KEY=sk-or-v1-your-key-here
 OPENROUTER_MODEL=anthropic/claude-sonnet-4
 
-# NASA API — higher rate limits (optional, DEMO_KEY used by default)
-NASA_API_KEY=your_nasa_key
+# ── NASA API (optional) ─────────────────────────────────────────────
+# Higher rate limits (1000 req/hr vs 30 req/hr with DEMO_KEY).
+# Used by: NASA Dashboard, Cosmic Events, Asteroid Threats, Mars photos.
+#
+# Get a free key (instant): https://api.nasa.gov
+NASA_API_KEY=your-nasa-key-here
+
+# ── ACLED Conflict Data (optional) ──────────────────────────────────
+# Enables real-time conflict event data in the Conflict Monitor tool.
+# Without this, the tool falls back to GDELT (free, no key needed).
+#
+# Register free: https://developer.acleddata.com
+ACLED_API_KEY=your-acled-key
+ACLED_EMAIL=your-email@example.com
 ```
+
+| Key | Free? | What it unlocks |
+|-----|-------|-----------------|
+| `OPENROUTER_API_KEY` | Free tier available | AI narratives in Spectroscopy Lab, Supernova Tracker, Stellar Evolution, GRB Command, Black Hole Atlas, Galaxy Classifier, Dark Energy Survey, Mission Planner |
+| `NASA_API_KEY` | Free (instant signup) | Higher rate limits for NASA Dashboard, Cosmic Events, Asteroid Threats |
+| `ACLED_API_KEY` | Free (registration) | Real-time conflict events in Conflict Monitor (GDELT fallback works without it) |
 
 ---
 
