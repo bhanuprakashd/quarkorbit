@@ -678,6 +678,9 @@ export default function ProductsPage() {
                   borderRadius: '20px',
                   padding: '28px',
                   transition: 'all 0.3s ease',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minHeight: '280px',
                 }}
               >
                 <div style={{
@@ -714,19 +717,28 @@ export default function ProductsPage() {
                 </span>
 
                 <h3 style={{
-                  fontSize: '18px',
+                  fontSize: '17px',
                   fontWeight: 600,
                   marginTop: '6px',
                   marginBottom: '10px',
+                  lineHeight: 1.3,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
                 }}>
                   {product.title}
                 </h3>
 
                 <p style={{
-                  fontSize: '14px',
+                  fontSize: '13px',
                   color: 'var(--text-secondary)',
                   lineHeight: 1.6,
                   marginBottom: '20px',
+                  flex: 1,
+                  overflow: 'hidden',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical' as const,
                 }}>
                   {product.description}
                 </p>
