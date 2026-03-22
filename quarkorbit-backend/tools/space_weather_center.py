@@ -184,16 +184,19 @@ def _parse_solar_regions(data: list) -> list:
     """Parse solar_regions.json → active regions with flare probabilities."""
     regions = []
     for r in (data or []):
+        region_num = _safe_int(r.get("region", r.get("Region", 0)))
+        if region_num == 0:
+            continue
         regions.append({
-            "region": _safe_int(r.get("Region", 0)),
-            "location": r.get("Location", ""),
-            "spot_class": r.get("Magclass", ""),
-            "num_spots": _safe_int(r.get("Numberofspots", 0)),
-            "area": _safe_int(r.get("Area", 0)),
-            "c_flare_prob": _safe_int(r.get("C", 0)),
-            "m_flare_prob": _safe_int(r.get("M", 0)),
-            "x_flare_prob": _safe_int(r.get("X", 0)),
-            "mag_class": r.get("Magclass", ""),
+            "region": region_num,
+            "location": r.get("location", r.get("Location", "")),
+            "spot_class": r.get("spot_class", r.get("Spot_class", "")),
+            "num_spots": _safe_int(r.get("number_spots", r.get("Numberofspots", 0))),
+            "area": _safe_int(r.get("area", r.get("Area", 0))),
+            "c_flare_prob": _safe_int(r.get("c_flare_probability", r.get("C", 0))),
+            "m_flare_prob": _safe_int(r.get("m_flare_probability", r.get("M", 0))),
+            "x_flare_prob": _safe_int(r.get("x_flare_probability", r.get("X", 0))),
+            "mag_class": r.get("mag_class", r.get("Magclass", "")),
         })
     return regions
 
