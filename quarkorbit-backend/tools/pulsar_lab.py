@@ -89,18 +89,18 @@ def _format_age(age_yr: float | None) -> str:
 
 def _format_bfield(b_gauss: float | None) -> str:
     """Format magnetic field in human-readable form."""
-    if b_gauss is None:
+    if b_gauss is None or b_gauss <= 0:
         return "Unknown"
-    exp = math.floor(math.log10(abs(b_gauss))) if b_gauss > 0 else 0
+    exp = math.floor(math.log10(b_gauss))
     mantissa = b_gauss / (10 ** exp)
     return f"{mantissa:.1f}×10^{exp} G"
 
 
 def _format_luminosity(lum: float | None) -> str:
     """Format spin-down luminosity."""
-    if lum is None:
+    if lum is None or lum <= 0:
         return "Unknown"
-    exp = math.floor(math.log10(abs(lum))) if lum > 0 else 0
+    exp = math.floor(math.log10(lum))
     mantissa = lum / (10 ** exp)
     return f"{mantissa:.1f}×10^{exp} erg/s"
 
@@ -290,8 +290,8 @@ def _filter_and_respond(raw_pulsars: list[dict], search: str | None, pulsar_type
         physics = _compute_physics(period, pdot, dist)
 
         # Use computed values, fall back to catalog values
-        age_yr = physics["characteristic_age_yr"] or raw.get("catalog_age_yr")
-        b_field = physics["surface_b_field_gauss"] or raw.get("catalog_bsurf")
+        age_yr = physics["characteristic_age_yr"] if physics["characteristic_age_yr"] is not None else raw.get("catalog_age_yr")
+        b_field = physics["surface_b_field_gauss"] if physics["surface_b_field_gauss"] is not None else raw.get("catalog_bsurf")
 
         ptype = _classify_pulsar(period, b_field, raw.get("type_str", ""))
 

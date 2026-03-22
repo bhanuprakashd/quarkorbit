@@ -57,7 +57,10 @@ def _safe_float(v, default=None):
             v = v[0] if v else default
         if isinstance(v, dict):
             v = v.get("value", default)
-        return float(v)
+        f = float(v)
+        if math.isnan(f) or math.isinf(f):
+            return default
+        return f
     except (ValueError, TypeError):
         return default
 

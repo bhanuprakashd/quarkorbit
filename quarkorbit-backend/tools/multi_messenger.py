@@ -39,7 +39,10 @@ def _safe_float(v, default=None):
     if v is None:
         return default
     try:
-        return float(v)
+        f = float(v)
+        if math.isnan(f) or math.isinf(f):
+            return default
+        return f
     except (ValueError, TypeError):
         return default
 
