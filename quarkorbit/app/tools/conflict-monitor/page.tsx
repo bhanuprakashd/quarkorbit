@@ -80,7 +80,7 @@ function getEventColor(eventType: string): string {
 
 // -- News tab order -----------------------------------------------------------
 
-const NEWS_TABS = ['rusi', 'sipri', 'aljazeera', 'reuters'] as const;
+const NEWS_TABS = ['bbc', 'un_peace', 'aljazeera', 'defensenews'] as const;
 
 // -- Sort options --------------------------------------------------------------
 
@@ -93,7 +93,8 @@ export default function ConflictMonitorPage() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [newsTab, setNewsTab] = useState<string>('rusi');
+  const [error, setError] = useState<string | null>(null);
+  const [newsTab, setNewsTab] = useState<string>('bbc');
   const [conflictSort, setConflictSort] = useState<ConflictSort>('date');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -103,9 +104,14 @@ export default function ConflictMonitorPage() {
       const res = await fetch('/api/conflict-monitor');
       if (!res.ok) throw new Error(`Server error (${res.status})`);
       const json = await res.json();
+      if (json.error) {
+        setError(json.error);
+      } else {
+        setError(null);
+      }
       setData(json);
-    } catch {
-      // keep existing data on error
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch data');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -123,10 +129,10 @@ export default function ConflictMonitorPage() {
   const sortedConflicts = data?.conflicts ? [...data.conflicts].sort((a, b) => {
     const dir = sortAsc ? 1 : -1;
     switch (conflictSort) {
-      case 'date': return dir * a.event_date.localeCompare(b.event_date);
-      case 'fatalities': return dir * (a.fatalities - b.fatalities);
-      case 'country': return dir * a.country.localeCompare(b.country);
-      case 'type': return dir * a.event_type.localeCompare(b.event_type);
+      case 'date': return dir * (a.event_date ?? '').localeCompare(b.event_date ?? '');
+      case 'fatalities': return dir * ((a.fatalities ?? 0) - (b.fatalities ?? 0));
+      case 'country': return dir * (a.country ?? '').localeCompare(b.country ?? '');
+      case 'type': return dir * (a.event_type ?? '').localeCompare(b.event_type ?? '');
       default: return 0;
     }
   }) : [];
@@ -163,7 +169,7 @@ export default function ConflictMonitorPage() {
           <div>
             <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Conflict & Strike Monitor</h1>
             <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: 0 }}>
-              Live data from ACLED, NASA FIRMS, and geopolitical news feeds
+              Live data from ACLED/GDELT, NASA FIRMS, and geopolitical news feeds
             </p>
           </div>
         </div>
@@ -214,6 +220,19 @@ export default function ConflictMonitorPage() {
             : 'Loading...'}
         </div>
       </div>
+
+      {/* Error banner */}
+      {error && (
+        <div style={{
+          padding: '10px 20px', background: 'rgba(220,38,38,0.08)',
+          borderBottom: '1px solid rgba(220,38,38,0.2)',
+          fontSize: '12px', color: '#dc2626',
+          display: 'flex', alignItems: 'center', gap: '8px',
+        }}>
+          <AlertTriangle size={14} />
+          {error}
+        </div>
+      )}
 
       {/* Main content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
@@ -421,8 +440,9 @@ function ConflictSortBar({ sort, asc, onSortChange }: {
 // -- Conflict row -------------------------------------------------------------
 
 function ConflictRow({ event, isMobile }: { event: ConflictEvent; isMobile: boolean }) {
-  const color = getEventColor(event.event_type);
-  const icon = EVENT_TYPE_ICONS[event.event_type] ?? <AlertTriangle size={12} />;
+  const eventType = event.event_type ?? 'Unknown';
+  const color = getEventColor(eventType);
+  const icon = EVENT_TYPE_ICONS[eventType] ?? <AlertTriangle size={12} />;
 
   return (
     <div style={{
@@ -441,7 +461,7 @@ function ConflictRow({ event, isMobile }: { event: ConflictEvent; isMobile: bool
         minWidth: '80px', flexShrink: 0,
         marginBottom: isMobile ? '6px' : 0,
       }}>
-        {event.event_date}
+        {event.event_date ?? ''}
       </div>
 
       {/* Event type badge */}
@@ -453,7 +473,7 @@ function ConflictRow({ event, isMobile }: { event: ConflictEvent; isMobile: bool
         flexShrink: 0, whiteSpace: 'nowrap',
         marginBottom: isMobile ? '6px' : 0,
       }}>
-        {icon} {event.event_type}
+        {icon} {eventType}
       </div>
 
       {/* Country */}
@@ -461,21 +481,21 @@ function ConflictRow({ event, isMobile }: { event: ConflictEvent; isMobile: bool
         fontSize: '12px', fontWeight: 600, minWidth: '100px', flexShrink: 0,
         marginBottom: isMobile ? '4px' : 0,
       }}>
-        {event.country}
+        {event.country ?? ''}
       </div>
 
-      {/* Actors */}
+      {/* Actors / Notes */}
       <div style={{
         fontSize: '12px', color: 'var(--text-secondary)',
         flex: 1, overflow: 'hidden', textOverflow: 'ellipsis',
         whiteSpace: isMobile ? 'normal' : 'nowrap',
         marginBottom: isMobile ? '4px' : 0,
       }}>
-        {event.actor1}{event.actor2 ? ` vs ${event.actor2}` : ''}
+        {event.actor1 ? `${event.actor1}${event.actor2 ? ` vs ${event.actor2}` : ''}` : (event.notes ?? '')}
       </div>
 
       {/* Fatalities */}
-      {event.fatalities > 0 && (
+      {(event.fatalities ?? 0) > 0 && (
         <div style={{
           fontSize: '11px', fontWeight: 700,
           color: '#dc2626',
@@ -493,7 +513,12 @@ function ConflictRow({ event, isMobile }: { event: ConflictEvent; isMobile: bool
 // -- Hotspot card -------------------------------------------------------------
 
 function HotspotCard({ hotspot }: { hotspot: ThermalHotspot }) {
-  const intensity = Math.min(hotspot.frp / 100, 1);
+  const frp = hotspot.frp ?? 0;
+  const brightness = hotspot.brightness ?? 0;
+  const lat = hotspot.latitude ?? 0;
+  const lon = hotspot.longitude ?? 0;
+  const confidence = hotspot.confidence ?? 0;
+  const intensity = Math.min(frp / 100, 1);
   const barColor = intensity > 0.6 ? '#dc2626' : intensity > 0.3 ? '#ea580c' : '#ca8a04';
 
   return (
@@ -507,27 +532,27 @@ function HotspotCard({ hotspot }: { hotspot: ThermalHotspot }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <Flame size={14} style={{ color: barColor }} />
           <span style={{ fontSize: '12px', fontWeight: 600 }}>
-            {hotspot.latitude.toFixed(2)}, {hotspot.longitude.toFixed(2)}
+            {lat.toFixed(2)}, {lon.toFixed(2)}
           </span>
         </div>
         <span style={{
           fontSize: '10px', padding: '2px 8px', borderRadius: '10px',
-          background: hotspot.confidence >= 90 ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)',
-          color: hotspot.confidence >= 90 ? '#dc2626' : '#ea580c',
+          background: confidence >= 90 ? 'rgba(220,38,38,0.1)' : 'rgba(234,88,12,0.1)',
+          color: confidence >= 90 ? '#dc2626' : '#ea580c',
           fontWeight: 600,
         }}>
-          {hotspot.confidence}% conf
+          {confidence}% conf
         </span>
       </div>
 
       <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-        <span>Brightness: {hotspot.brightness.toFixed(1)}</span>
-        <span>FRP: {hotspot.frp.toFixed(1)} MW</span>
-        <span>{hotspot.satellite}</span>
+        <span>Brightness: {brightness.toFixed(1)}</span>
+        <span>FRP: {frp.toFixed(1)} MW</span>
+        <span>{hotspot.satellite ?? ''}</span>
       </div>
 
       <div style={{ display: 'flex', gap: '8px', fontSize: '10px', color: 'var(--text-muted)' }}>
-        <span>{hotspot.acq_date}</span>
+        <span>{hotspot.acq_date ?? ''}</span>
         <span>{hotspot.acq_time ? `${hotspot.acq_time.slice(0, 2)}:${hotspot.acq_time.slice(2)}` : ''} UTC</span>
       </div>
 

@@ -1,40 +1,41 @@
 """
 Conflict & Strike Monitor — live conflict events, thermal anomalies,
-and geopolitical news from ACLED, NASA FIRMS, and RSS feeds.
+and geopolitical news from ACLED/GDELT, NASA FIRMS, and RSS feeds.
 NO caching, NO hardcoded data. Every request hits real APIs.
 """
 
 import asyncio
 import csv
 import io
+import os
 import re
 import defusedxml.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import httpx
 
 # -- News source configuration ------------------------------------------------
 
 NEWS_SOURCES = {
-    "rusi": {
-        "url": "https://rusi.org/feed",
-        "name": "RUSI",
-        "color": "#1e3a5f",
+    "bbc": {
+        "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "name": "BBC World",
+        "color": "#b80000",
     },
-    "sipri": {
-        "url": "https://www.sipri.org/rss.xml",
-        "name": "SIPRI",
-        "color": "#2d5016",
+    "un_peace": {
+        "url": "https://news.un.org/feed/subscribe/en/news/topic/peace-and-security/feed/rss.xml",
+        "name": "UN Peace & Security",
+        "color": "#009edb",
     },
     "aljazeera": {
         "url": "https://www.aljazeera.com/xml/rss/all.xml",
         "name": "Al Jazeera",
         "color": "#fa9800",
     },
-    "reuters": {
-        "url": "https://www.reutersagency.com/feed/",
-        "name": "Reuters",
-        "color": "#ff8000",
+    "defensenews": {
+        "url": "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml",
+        "name": "Defense News",
+        "color": "#1a3c5e",
     },
 }
 
@@ -96,10 +97,20 @@ async def _parse_rss(client: httpx.AsyncClient, url: str, limit: int = 10) -> li
 # -- ACLED fetcher -------------------------------------------------------------
 
 async def _fetch_acled(client: httpx.AsyncClient) -> list[dict]:
-    """Fetch recent conflict events from ACLED (public endpoint)."""
+    """Fetch recent conflict events from ACLED (requires API key + email)."""
+    acled_key = os.environ.get("ACLED_API_KEY", "")
+    acled_email = os.environ.get("ACLED_EMAIL", "")
+    if not acled_key or not acled_email:
+        print("[conflict_monitor] ACLED_API_KEY/ACLED_EMAIL not set, skipping ACLED")
+        return []
     try:
         url = "https://api.acleddata.com/acled/read"
-        params = {"terms": "accept", "limit": 50}
+        params = {
+            "key": acled_key,
+            "email": acled_email,
+            "terms": "accept",
+            "limit": 50,
+        }
         resp = await client.get(url, params=params, timeout=20.0)
         resp.raise_for_status()
         payload = resp.json()
@@ -126,14 +137,62 @@ async def _fetch_acled(client: httpx.AsyncClient) -> list[dict]:
         return []
 
 
+async def _fetch_gdelt_conflicts(client: httpx.AsyncClient) -> list[dict]:
+    """Fetch recent conflict/military articles from GDELT as fallback."""
+    try:
+        now = datetime.utcnow()
+        start = (now - timedelta(days=3)).strftime("%Y%m%d%H%M%S")
+        end = now.strftime("%Y%m%d%H%M%S")
+        url = "https://api.gdeltproject.org/api/v2/doc/doc"
+        params = {
+            "query": "conflict OR strike OR military OR attack OR war",
+            "mode": "ArtList",
+            "maxrecords": 50,
+            "format": "json",
+            "startdatetime": start,
+            "enddatetime": end,
+            "sourcelang": "eng",
+        }
+        resp = await client.get(url, params=params, timeout=20.0)
+        resp.raise_for_status()
+        payload = resp.json()
+
+        articles = payload.get("articles", [])
+        events = []
+        for art in articles:
+            seen = art.get("seendate", "")
+            # Parse GDELT date format "20260322T093000Z" -> "2026-03-22"
+            event_date = ""
+            if len(seen) >= 8:
+                event_date = f"{seen[:4]}-{seen[4:6]}-{seen[6:8]}"
+
+            events.append({
+                "event_date": event_date,
+                "event_type": "Strategic developments",
+                "sub_event_type": "News report",
+                "actor1": art.get("domain", ""),
+                "actor2": "",
+                "country": art.get("sourcecountry", ""),
+                "region": "",
+                "latitude": 0.0,
+                "longitude": 0.0,
+                "fatalities": 0,
+                "notes": _truncate(art.get("title", ""), 300),
+            })
+        return events
+    except Exception as e:
+        print(f"[conflict_monitor] GDELT fetch failed: {e}")
+        return []
+
+
 # -- NASA FIRMS fetcher --------------------------------------------------------
 
 async def _fetch_firms_hotspots(client: httpx.AsyncClient) -> list[dict]:
     """Fetch thermal hotspots from NASA FIRMS (24h global CSV)."""
     try:
         url = (
-            "https://firms.modaps.eosdis.nasa.gov/active_fire/"
-            "c6.1/text/MODIS_C6_1_Global_24h.csv"
+            "https://firms.modaps.eosdis.nasa.gov/data/active_fire/"
+            "modis-c6.1/csv/MODIS_C6_1_Global_24h.csv"
         )
         resp = await client.get(url, timeout=30.0)
         resp.raise_for_status()
@@ -194,6 +253,15 @@ async def fetch_conflict_data() -> dict:
             # Unpack results
             conflicts = results[0] if not isinstance(results[0], Exception) else []
             hotspots = results[1] if not isinstance(results[1], Exception) else []
+
+            # Fallback: if ACLED returned nothing, try GDELT
+            if not conflicts:
+                print("[conflict_monitor] ACLED empty, trying GDELT fallback")
+                try:
+                    conflicts = await _fetch_gdelt_conflicts(client)
+                except Exception as e:
+                    print(f"[conflict_monitor] GDELT fallback failed: {e}")
+                    conflicts = []
 
             news = {}
             for idx, sid in enumerate(news_tasks):
