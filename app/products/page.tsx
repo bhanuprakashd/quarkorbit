@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Rocket, Telescope, Atom, Wifi, Satellite, Wind, Sparkles, Zap, Activity, Globe, Cpu, Shield, Sun, Orbit, Radio, Signal, Plane, Crosshair, Newspaper } from 'lucide-react';
+import { Rocket, Telescope, Atom, Wifi, Satellite, Wind, Sparkles, Zap, Activity, Globe, Cpu, Shield, Sun, Orbit, Radio, Signal, Plane, Crosshair, Newspaper, FlaskConical, Star, Circle, Eye, Layers, Expand } from 'lucide-react';
 
 const products = [
   {
@@ -407,9 +407,110 @@ const products = [
     color: '#2563eb',
     href: '/tools/defense-news',
   },
+  // ── Astrophysics (AI-Powered) ──
+  {
+    id: 'astro-phys1',
+    category: 'Astrophysics',
+    icon: <FlaskConical size={24} />,
+    title: 'AI Spectroscopy Lab',
+    description: 'Real SDSS stellar & galaxy spectra with AI compositional analysis — redshifts, color indices, temperature derivation.',
+    difficulty: 'Advanced',
+    color: '#06b6d4',
+    href: '/tools/spectroscopy-lab',
+  },
+  {
+    id: 'astro-phys2',
+    category: 'Astrophysics',
+    icon: <Sparkles size={24} />,
+    title: 'Supernova Tracker',
+    description: 'Real-time supernova catalog from the Open Supernova Catalog with AI type classification and progenitor analysis.',
+    difficulty: 'Advanced',
+    color: '#f97316',
+    href: '/tools/supernova-tracker',
+  },
+  {
+    id: 'astro-phys3',
+    category: 'Astrophysics',
+    icon: <Radio size={24} />,
+    title: 'Pulsar Timing Lab',
+    description: 'ATNF pulsar catalog with spin-down physics, death line analysis, magnetic field calculations, and P-Pdot diagrams.',
+    difficulty: 'Advanced',
+    color: '#3b82f6',
+    href: '/tools/pulsar-lab',
+  },
+  {
+    id: 'astro-phys4',
+    category: 'Astrophysics',
+    icon: <Zap size={24} />,
+    title: 'Gamma Ray Burst Command',
+    description: 'HEASARC Fermi GRB catalog with AI short/long classification, T90 histograms, and afterglow prediction.',
+    difficulty: 'Advanced',
+    color: '#ef4444',
+    href: '/tools/grb-command',
+  },
+  {
+    id: 'astro-phys5',
+    category: 'Astrophysics',
+    icon: <Circle size={24} />,
+    title: 'Black Hole Atlas',
+    description: 'Comprehensive catalog — X-ray binaries, merger remnants, AGN — with Schwarzschild radius and Hawking temperature.',
+    difficulty: 'Advanced',
+    color: '#7c3aed',
+    href: '/tools/black-hole-atlas',
+  },
+  {
+    id: 'astro-phys6',
+    category: 'Astrophysics',
+    icon: <Star size={24} />,
+    title: 'Variable Star Observatory',
+    description: 'AAVSO variable stars with AI period detection, variability classification, and period-amplitude diagrams.',
+    difficulty: 'Intermediate',
+    color: '#eab308',
+    href: '/tools/variable-stars',
+  },
+  {
+    id: 'astro-phys7',
+    category: 'Astrophysics',
+    icon: <Eye size={24} />,
+    title: 'Gravitational Lensing Lab',
+    description: 'Einstein ring calculator and known lens catalog — magnification profiles, image positions, time delays.',
+    difficulty: 'Advanced',
+    color: '#6366f1',
+    href: '/tools/lensing-lab',
+  },
+  {
+    id: 'astro-phys8',
+    category: 'Astrophysics',
+    icon: <Sun size={24} />,
+    title: 'Stellar Evolution Engine',
+    description: 'Real SIMBAD star data on an interactive HR diagram — lifecycle prediction, stellar fate, remnant determination.',
+    difficulty: 'Advanced',
+    color: '#f59e0b',
+    href: '/tools/stellar-evolution',
+  },
+  {
+    id: 'astro-phys9',
+    category: 'Astrophysics',
+    icon: <Layers size={24} />,
+    title: 'Multi-Messenger Hub',
+    description: 'Unified gravitational wave, electromagnetic, neutrino & cosmic ray correlation — the first public multi-messenger dashboard.',
+    difficulty: 'Advanced',
+    color: '#8b5cf6',
+    href: '/tools/multi-messenger',
+  },
+  {
+    id: 'astro-phys10',
+    category: 'Astrophysics',
+    icon: <Expand size={24} />,
+    title: 'Dark Energy Survey',
+    description: 'Type Ia supernova Hubble diagram proving cosmic acceleration — measure H₀ and dark energy parameters from real data.',
+    difficulty: 'Advanced',
+    color: '#10b981',
+    href: '/tools/dark-energy',
+  },
 ];
 
-const categories = ['All', 'Astronomy', 'Cosmology', 'Communications', 'Space Tech', 'Physics', 'Defense & Aerospace'];
+const categories = ['All', 'Astronomy', 'Cosmology', 'Astrophysics', 'Communications', 'Space Tech', 'Physics', 'Defense & Aerospace'];
 
 export default function ProductsPage() {
   const [activeCategory, setActiveCategory] = useState('All');
