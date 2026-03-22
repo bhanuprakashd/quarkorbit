@@ -317,7 +317,7 @@ const products = [
     href: '/tools/asteroid-threats',
   },
   {
-    id: 'space8',
+    id: 'space9',
     category: 'Space Tech',
     icon: <Rocket size={24} />,
     title: 'Launch Mission Control',
@@ -357,7 +357,7 @@ const products = [
     href: '/tools/radiation-calculator',
   },
   {
-    id: 'space9',
+    id: 'space11',
     category: 'Space Tech',
     icon: <Sparkles size={24} />,
     title: "Tonight's Sky",
