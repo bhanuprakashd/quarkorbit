@@ -1,0 +1,7 @@
+quarkorbit-dataset/
+__pycache__/
+*.pyc
+.DS_Store
+docs/
+tests/
+requirements-dev.txt

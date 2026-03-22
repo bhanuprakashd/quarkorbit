@@ -3,6 +3,7 @@ Mission planning computation tools + Google ADK agent loop.
 All tool functions return dicts (never raise) so the LLM can report errors gracefully.
 """
 
+import copy
 import math
 import os
 import asyncio
@@ -523,7 +524,7 @@ def delta_v_budget(
 
         dest_key = next((k for k in _INTERPLANETARY_DEFAULTS if k in dest), None)
         if dest_key:
-            phases = list(_INTERPLANETARY_DEFAULTS[dest_key])
+            phases = copy.deepcopy(_INTERPLANETARY_DEFAULTS[dest_key])
             for p in phases:
                 if "Injection" in p["phase"]:
                     p["dv_km_s"] = round(tmi_dv, 3)
@@ -536,7 +537,7 @@ def delta_v_budget(
         isp_s = 450
     else:
         budget = _DV_BUDGETS[mt]
-        phases = list(budget["phases"])
+        phases = copy.deepcopy(budget["phases"])
         isp_s = budget["isp_s"]
 
     total_dv = sum(p["dv_km_s"] for p in phases)
@@ -600,7 +601,7 @@ def _get_runner() -> Runner:
     if _runner is None:
         agent = Agent(
             name="mission_planner",
-            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025")),
+            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603")),
             instruction=SYSTEM_PROMPT,
             tools=[
                 hohmann_transfer,

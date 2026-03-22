@@ -17,6 +17,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 300  # 5 minutes — transient alerts need freshness
 
 # ── URLs ──────────────────────────────────────────────────────────────
@@ -419,6 +420,7 @@ def _cross_correlate(events: list[dict]) -> tuple[list[dict], list[dict]]:
                 timed.append((dt, ev))
 
     timed.sort(key=lambda x: x[0])
+    timed = timed[:100]
 
     # Check each pair for temporal coincidence across different messengers
     flagged_ids = set()
@@ -566,6 +568,9 @@ async def get_multi_messenger() -> dict:
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }
 
+        if len(_cache) >= _MAX_CACHE:
+            oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+            del _cache[oldest]
         _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
         return data
 
@@ -574,7 +579,7 @@ async def get_multi_messenger() -> dict:
         if cache_key in _cache:
             return _cache[cache_key]["data"]
         return {
-            "error": str(e),
+            "error": "Service temporarily unavailable",
             "events": [],
             "messenger_summary": {},
             "multi_messenger_candidates": [],

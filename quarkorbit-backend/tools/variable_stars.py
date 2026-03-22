@@ -14,6 +14,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 # ── API URLs ─────────────────────────────────────────────────────────
@@ -460,6 +461,9 @@ async def get_variable_stars(search: str = None, var_type: str = None) -> dict:
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }
 
+        if len(_cache) >= _MAX_CACHE:
+            oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+            del _cache[oldest]
         _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
         return data
 
@@ -468,7 +472,7 @@ async def get_variable_stars(search: str = None, var_type: str = None) -> dict:
         if cache_key in _cache:
             return _cache[cache_key]["data"]
         return {
-            "error": str(e),
+            "error": "Service temporarily unavailable",
             "stars": [],
             "stats": {"total": 0, "by_category": {}},
             "last_updated": datetime.now(timezone.utc).isoformat(),

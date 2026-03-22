@@ -4,6 +4,7 @@ classify morphology using OpenRouter vision models.
 """
 
 import asyncio
+import json
 import os
 import time
 import httpx
@@ -132,7 +133,7 @@ async def search_galaxy(name: str) -> dict:
                             "image_url_large": _sdss_image_url(g["ra"], g["dec"], scale=0.2, width=600, height=600),
                         })
 
-            data = {"results": results[:10], "query": name}
+            data = {"galaxies": results[:10], "query": name}
             _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
             return data
 
@@ -144,13 +145,19 @@ async def search_galaxy(name: str) -> dict:
             for g in FEATURED_GALAXIES
             if name.lower() in g["name"].lower() or name.lower() in g.get("common", "").lower()
         ]
-        return {"results": matches[:10], "query": name, "fallback": True}
+        return {"galaxies": matches[:10], "query": name, "fallback": True}
 
 
 async def classify_galaxy(name: str, image_url: str, ra: float, dec: float) -> dict:
     """Classify galaxy morphology using OpenRouter vision model."""
+    from urllib.parse import urlparse
+    ALLOWED_IMAGE_HOSTS = {"skyserver.sdss.org", "sky.esa.int", "stsci.edu", "nasa.gov"}
+    parsed = urlparse(image_url)
+    if parsed.hostname and not any(parsed.hostname.endswith(h) for h in ALLOWED_IMAGE_HOSTS):
+        return {"error": "Image URL must be from a trusted astronomy source"}
+
     api_key = os.environ.get("OPENROUTER_API_KEY", "")
-    model = os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-preview")
+    model = os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603")
 
     if not api_key:
         return {"error": "AI classification unavailable", "classification": _fallback_classify(name)}
@@ -198,11 +205,12 @@ Respond with ONLY the JSON, no other text."""
             content = data["choices"][0]["message"]["content"]
 
             # Parse JSON from response
-            import json
             # Strip markdown code fences if present
             content = content.strip()
             if content.startswith("```"):
-                content = content.split("\n", 1)[1].rsplit("```", 1)[0]
+                # Handle ```json or bare ```
+                first_line, rest = content.split("\n", 1)
+                content = rest.rsplit("```", 1)[0].strip()
             result = json.loads(content)
             result["source"] = "ai_vision"
             return {"classification": result}

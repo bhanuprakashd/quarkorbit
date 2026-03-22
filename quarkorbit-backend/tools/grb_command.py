@@ -14,6 +14,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 HEASARC_JSON_URL = (
@@ -387,7 +388,7 @@ async def get_grb_command(search: str = None, grb_type: str = None) -> dict:
 
     except Exception as e:
         print(f"[grb_command] All fetches failed: {e}")
-        error_msg = str(e)
+        error_msg = "Service temporarily unavailable"
 
     if not bursts:
         bursts = _get_fallback_bursts()
@@ -399,6 +400,9 @@ async def get_grb_command(search: str = None, grb_type: str = None) -> dict:
 
     last_updated = datetime.now(timezone.utc).isoformat()
 
+    if len(_cache) >= _MAX_CACHE:
+        oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+        del _cache[oldest]
     _cache[cache_key] = {
         "data": {"bursts": bursts, "last_updated": last_updated},
         "expires": now + _CACHE_TTL,

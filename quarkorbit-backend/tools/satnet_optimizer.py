@@ -326,3 +326,135 @@ async def get_all_constellations_summary() -> dict:
     data = {"constellations": summaries, "cached_at": datetime.utcnow().isoformat() + "Z"}
     _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
     return data
+
+
+def _great_circle_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Haversine great-circle distance in km."""
+    r = EARTH_RADIUS_KM
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _compute_elevation_deg(observer_lat: float, observer_lon: float, sat_lat: float, sat_lon: float, altitude_km: float) -> float:
+    """Approximate elevation angle from observer to satellite."""
+    d = _great_circle_distance_km(observer_lat, observer_lon, sat_lat, sat_lon)
+    if d < 1:
+        return 90.0
+    gamma = d / EARTH_RADIUS_KM  # Earth central angle in radians
+    h = altitude_km
+    R = EARTH_RADIUS_KM
+    el = math.atan2(math.cos(gamma) - R / (R + h), math.sin(gamma))
+    return math.degrees(el)
+
+
+async def analyze_location(lat: float, lon: float) -> dict:
+    """Analyze satellite coverage at a specific location across all constellations."""
+    cache_key = f"location:{round(lat, 1)}:{round(lon, 1)}"
+    now = time.time()
+    if cache_key in _cache and now < _cache[cache_key]["expires"]:
+        return _cache[cache_key]["data"]
+
+    results = {}
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for cid, config in CONSTELLATIONS.items():
+            try:
+                # Check TLE cache first
+                tle_key = f"tle:{cid}"
+                if tle_key in _cache and now < _cache[tle_key]["expires"]:
+                    sats = _cache[tle_key]["data"]
+                else:
+                    resp = await client.get(config["url"])
+                    resp.raise_for_status()
+                    sats = _parse_tles(resp.text)
+                    _cache[tle_key] = {"data": sats, "expires": now + _CACHE_TTL}
+
+                altitude = config["altitude_km"]
+                min_el = config.get("min_elevation_deg", 10)
+                footprint_km = _compute_coverage_footprint_radius_km(altitude, min_el)
+
+                # Propagate all sats and find visible ones
+                visible = []
+                best_elevation = -90.0
+                for sat in sats[:600]:  # Limit for perf
+                    slat, slon = _propagate_simple(sat, 0)
+                    dist_km = _great_circle_distance_km(lat, lon, slat, slon)
+                    if dist_km < footprint_km * 1.2:
+                        el = _compute_elevation_deg(lat, lon, slat, slon, altitude)
+                        if el >= min_el:
+                            slant_range = altitude / math.sin(math.radians(max(el, 1)))
+                            fspl = 20 * math.log10(slant_range * 1000) + 20 * math.log10(config["frequency_ghz"] * 1e9) + 20 * math.log10(4 * math.pi / 3e8)
+                            visible.append({
+                                "name": sat["name"],
+                                "elevation_deg": round(el, 1),
+                                "distance_km": round(dist_km, 1),
+                                "slant_range_km": round(slant_range, 1),
+                                "path_loss_db": round(fspl, 1),
+                            })
+                            if el > best_elevation:
+                                best_elevation = el
+
+                visible.sort(key=lambda v: -v["elevation_deg"])
+
+                # Signal quality score (0-100)
+                if len(visible) == 0:
+                    signal_score = 0
+                else:
+                    # Based on best elevation and redundancy
+                    el_score = min(best_elevation / 60, 1.0) * 60  # up to 60 pts for elevation
+                    redundancy_score = min(len(visible) / 6, 1.0) * 40  # up to 40 pts for redundancy
+                    signal_score = round(el_score + redundancy_score)
+
+                # 24h coverage timeline (check every 30 min)
+                timeline = []
+                for t_min in range(0, 1440, 30):
+                    vis_count = 0
+                    for sat in sats[:400]:
+                        slat, slon = _propagate_simple(sat, t_min)
+                        dist_km = _great_circle_distance_km(lat, lon, slat, slon)
+                        if dist_km < footprint_km:
+                            vis_count += 1
+                    timeline.append({
+                        "t_minutes": t_min,
+                        "visible_count": vis_count,
+                    })
+
+                results[cid] = {
+                    "name": config["name"],
+                    "operator": config["operator"],
+                    "color": config["color"],
+                    "altitude_km": altitude,
+                    "frequency_ghz": config["frequency_ghz"],
+                    "total_in_constellation": len(sats),
+                    "visible_now": len(visible),
+                    "best_elevation_deg": round(best_elevation, 1) if visible else None,
+                    "signal_quality_score": signal_score,
+                    "visible_satellites": visible[:10],  # Top 10 by elevation
+                    "timeline_24h": timeline,
+                }
+            except Exception as e:
+                print(f"[satnet] Location analysis failed for {cid}: {e}")
+                results[cid] = {
+                    "name": config["name"],
+                    "operator": config["operator"],
+                    "color": config["color"],
+                    "altitude_km": config["altitude_km"],
+                    "frequency_ghz": config["frequency_ghz"],
+                    "total_in_constellation": 0,
+                    "visible_now": 0,
+                    "best_elevation_deg": None,
+                    "signal_quality_score": 0,
+                    "visible_satellites": [],
+                    "timeline_24h": [],
+                    "error": str(e),
+                }
+
+    data = {
+        "location": {"lat": lat, "lon": lon},
+        "constellations": results,
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+    }
+    _cache[cache_key] = {"data": data, "expires": now + 300}  # 5 min cache for location
+    return data

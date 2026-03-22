@@ -17,6 +17,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 SDSS_SQL_URL = "https://skyserver.sdss.org/dr18/SkyServerWS/SearchTools/SqlSearch"
@@ -264,16 +265,10 @@ async def get_spectroscopy_lab(search: str = None, spec_class: str = None) -> di
     from_clause = "FROM SpecObj s JOIN PhotoObj p ON s.bestObjID = p.objID"
     where_parts = ["s.snMedian > 10", "s.zWarning = 0"]
 
-    if search:
-        safe_search = re.sub(r"[^a-zA-Z0-9 _\-\.]", "", search)[:50]
-        where_parts.append(
-            f"(s.class LIKE '%{safe_search}%' OR s.subClass LIKE '%{safe_search}%')"
-        )
-
     if spec_class and spec_class.upper() in ("STAR", "GALAXY", "QSO"):
         where_parts.append(f"s.class = '{spec_class.upper()}'")
 
-    limit = 50 if search else 80
+    limit = 80
     where_clause = " AND ".join(where_parts)
     sql = f"SELECT TOP {limit} {select_cols} {from_clause} WHERE {where_clause} ORDER BY s.snMedian DESC"
 
@@ -282,6 +277,10 @@ async def get_spectroscopy_lab(search: str = None, spec_class: str = None) -> di
             headers={"User-Agent": "QuarkOrbit/1.0 (spectroscopy-lab)"},
         ) as client:
             rows = await _run_sdss_query(client, sql)
+
+            # Filter in Python if search term provided (avoids SQL injection)
+            if search:
+                rows = [r for r in rows if search.lower() in str(r.get("class", "")).lower() or search.lower() in str(r.get("subClass", "")).lower()]
 
             # Parse all spectra
             spectra = [_parse_spectrum(row) for row in rows]
@@ -309,6 +308,9 @@ async def get_spectroscopy_lab(search: str = None, spec_class: str = None) -> di
                 "last_updated": datetime.now(timezone.utc).isoformat(),
             }
 
+            if len(_cache) >= _MAX_CACHE:
+                oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+                del _cache[oldest]
             _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
             return data
 
@@ -319,6 +321,6 @@ async def get_spectroscopy_lab(search: str = None, spec_class: str = None) -> di
         return {
             "spectra": [],
             "stats": {"total": 0, "by_class": {}, "avg_snr": 0, "redshift_range": {"min": 0, "max": 0}, "temperature_range_k": {"min": None, "max": None}},
-            "error": str(e),
+            "error": "Service temporarily unavailable",
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }

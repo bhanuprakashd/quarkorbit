@@ -15,6 +15,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 # ── Physical constants ───────────────────────────────────────────────
@@ -390,6 +391,14 @@ async def get_lensing_lab(
         print(f"[lensing_lab] Error fetching lenses: {e}")
         known_lenses = _build_famous_lenses()
 
+    # Clamp calculator inputs to safe bounds
+    if lens_mass_solar is not None:
+        lens_mass_solar = max(1.0, min(lens_mass_solar, 1e16))
+    if source_redshift is not None:
+        source_redshift = max(0.001, min(source_redshift, 20.0))
+    if lens_redshift is not None:
+        lens_redshift = max(0.001, min(lens_redshift, 20.0))
+
     # Calculator mode
     if lens_mass_solar is not None and source_redshift is not None and lens_redshift is not None:
         if lens_redshift >= source_redshift:
@@ -433,5 +442,8 @@ async def get_lensing_lab(
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
 
+    if len(_cache) >= _MAX_CACHE:
+        oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+        del _cache[oldest]
     _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
     return data

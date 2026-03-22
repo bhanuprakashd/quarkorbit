@@ -16,6 +16,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 ASTROCATS_CATALOG_URL = (
@@ -365,6 +366,9 @@ async def get_supernova_tracker(search: str = None, sn_type: str = None) -> dict
                 "last_updated": datetime.now(timezone.utc).isoformat(),
             }
 
+            if len(_cache) >= _MAX_CACHE:
+                oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+                del _cache[oldest]
             _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
             return data
 
@@ -375,6 +379,6 @@ async def get_supernova_tracker(search: str = None, sn_type: str = None) -> dict
         return {
             "supernovae": [],
             "stats": {"total": 0, "by_type": {}, "by_group": {"Thermonuclear": 0, "Core-collapse": 0, "Other": 0}, "brightest": None, "most_recent": None, "avg_redshift": None},
-            "error": str(e),
+            "error": "Service temporarily unavailable",
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }

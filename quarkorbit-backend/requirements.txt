@@ -6,3 +6,4 @@ semanticscholar>=0.8.0
 python-dotenv>=1.0.0
 skyfield==1.54
 google-adk[extensions]>=1.0.0
+defusedxml>=0.7.1

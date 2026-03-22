@@ -5,9 +5,10 @@ All sources are free and public.
 """
 
 import asyncio
+import os
 import re
 import time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 from datetime import datetime, timedelta
 
 import httpx
@@ -292,7 +293,6 @@ async def _fetch_atel_alerts(client: httpx.AsyncClient) -> list[dict]:
 
 async def fetch_all_events() -> dict:
     """Fetch all cosmic events from all sources. Cached 30 minutes."""
-    import os
     cache_key = "all_events"
     now = time.time()
     if cache_key in _cache and now < _cache[cache_key]["expires"]:

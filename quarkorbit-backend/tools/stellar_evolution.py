@@ -17,6 +17,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 1800  # 30 minutes
 
 SIMBAD_TAP_URL = "https://simbad.cds.unistra.fr/simbad/sim-tap/sync"
@@ -517,6 +518,9 @@ async def get_stellar_evolution(
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }
 
+        if len(_cache) >= _MAX_CACHE:
+            oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+            del _cache[oldest]
         _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
         return data
 
@@ -524,4 +528,4 @@ async def get_stellar_evolution(
         print(f"[stellar_evolution] Critical error: {e}")
         if cache_key in _cache:
             return _cache[cache_key]["data"]
-        return {"stars": [], "hr_diagram": [], "stats": {"total": 0}, "error": str(e)}
+        return {"stars": [], "hr_diagram": [], "stats": {"total": 0}, "error": "Service temporarily unavailable"}

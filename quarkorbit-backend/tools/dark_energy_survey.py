@@ -17,6 +17,7 @@ import httpx
 
 # ── Cache ─────────────────────────────────────────────────────────────
 _cache: dict = {}
+_MAX_CACHE = 100
 _CACHE_TTL = 7200  # 2 hours — catalog data changes slowly
 
 # ── URLs ──────────────────────────────────────────────────────────────
@@ -415,6 +416,9 @@ async def get_dark_energy_survey() -> dict:
             "last_updated": datetime.now(timezone.utc).isoformat(),
         }
 
+        if len(_cache) >= _MAX_CACHE:
+            oldest = min(_cache, key=lambda k: _cache[k].get("expires", 0))
+            del _cache[oldest]
         _cache[cache_key] = {"data": data, "expires": now + _CACHE_TTL}
         return data
 
@@ -423,7 +427,7 @@ async def get_dark_energy_survey() -> dict:
         if cache_key in _cache:
             return _cache[cache_key]["data"]
         return {
-            "error": str(e),
+            "error": "Service temporarily unavailable",
             "supernovae": [],
             "hubble_diagram": {"data_points": [], "model_curves": {}},
             "cosmological_parameters": {},

@@ -572,7 +572,7 @@ def _get_nav_runner() -> Runner:
     if _nav_runner is None:
         agent = Agent(
             name="navigator",
-            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite-preview-09-2025")),
+            model=LiteLlm(model="openrouter/" + os.environ.get("OPENROUTER_MODEL", "mistralai/mistral-small-2603")),
             instruction=NAVIGATOR_SYSTEM_PROMPT,
             tools=[
                 compute_route,

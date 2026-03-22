@@ -3,6 +3,7 @@ StarWhisper-Lite — Observation planning with real Messier/NGC catalog,
 visibility computation (spherical trig), and Open-Meteo weather.
 """
 
+import asyncio
 import math
 import os
 import time
@@ -220,7 +221,10 @@ async def get_weather_forecast(lat: float, lon: float) -> dict:
             # Extract tonight's hours (18:00 - 06:00)
             tonight_hours = []
             for i, t in enumerate(times):
-                hour = int(t.split("T")[1].split(":")[0])
+                try:
+                    hour = int(t.split("T")[1].split(":")[0])
+                except (IndexError, ValueError):
+                    continue
                 if hour >= 18 or hour <= 6:
                     tonight_hours.append({
                         "time": t,
