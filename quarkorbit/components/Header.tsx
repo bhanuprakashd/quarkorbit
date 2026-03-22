@@ -9,7 +9,7 @@ import { Menu, X, Rocket } from 'lucide-react';
 const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/research', label: 'Research' },
-  { href: '/products', label: 'Products' },
+  { href: '/products', label: 'Tools' },
   { href: '/education', label: 'Education' },
   { href: '/community', label: 'Community' },
   { href: '/about', label: 'About' },

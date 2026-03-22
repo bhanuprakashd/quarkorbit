@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Rocket, Telescope, Atom, Wifi, Satellite, Wind, Sparkles, Zap, Activity, Globe, Cpu, Shield, Sun, Orbit, Radio, Signal, Plane, Crosshair, Newspaper, FlaskConical, Star, Circle, Eye, Layers, Expand } from 'lucide-react';
+import { Rocket, Telescope, Atom, Wifi, Satellite, Wind, Sparkles, Zap, Activity, Globe, Cpu, Shield, Sun, Orbit, Radio, Signal, Plane, Crosshair, Newspaper, FlaskConical, Star, Circle, Eye, Layers, Expand, Search, X } from 'lucide-react';
 
 const products = [
   {
@@ -514,7 +514,20 @@ const categories = ['All', 'Astronomy', 'Cosmology', 'Astrophysics', 'Communicat
 
 export default function ProductsPage() {
   const [activeCategory, setActiveCategory] = useState('All');
-  const filtered = activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    let results = activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory);
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      results = results.filter(p =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    }
+    return results;
+  }, [activeCategory, searchQuery]);
 
   return (
     <div style={{ paddingTop: '72px' }}>
@@ -528,7 +541,7 @@ export default function ProductsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <span className="badge badge-cyan" style={{ marginBottom: '16px' }}>AI Products</span>
+            <span className="badge badge-cyan" style={{ marginBottom: '16px' }}>AI Tools</span>
             <h1 style={{
               fontSize: 'clamp(32px, 6vw, 52px)',
               fontWeight: 800,
@@ -540,18 +553,73 @@ export default function ProductsPage() {
               fontSize: '18px',
               color: 'var(--text-secondary)',
               maxWidth: '600px',
-              marginBottom: '40px',
+              marginBottom: '24px',
             }}>
-              Open-source AI tools for aerospace, astronomy, cosmology, quantum mechanics, 
+              {products.length}+ open-source AI tools for aerospace, astronomy, cosmology, quantum mechanics,
               communications, and space technology. Free forever.
             </p>
           </motion.div>
 
           <div style={{
+            position: 'relative',
+            maxWidth: '480px',
+            marginBottom: '24px',
+          }}>
+            <Search size={18} style={{
+              position: 'absolute',
+              left: '14px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-muted)',
+              pointerEvents: 'none',
+            }} />
+            <input
+              type="text"
+              placeholder="Search tools... e.g. pulsar, lensing, satellite"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '12px 40px 12px 42px',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-card)',
+                color: 'var(--text-primary)',
+                fontSize: '15px',
+                outline: 'none',
+                transition: 'border-color 0.2s ease',
+              }}
+              onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent-primary)'}
+              onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          <div style={{
             display: 'flex',
-            gap: '12px',
+            gap: '10px',
             flexWrap: 'wrap',
-            marginBottom: '40px',
+            marginBottom: '16px',
+            alignItems: 'center',
           }}>
             {categories.map((cat) => (
               <button
@@ -573,11 +641,30 @@ export default function ProductsPage() {
               </button>
             ))}
           </div>
+          <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '8px' }}>
+            Showing {filtered.length} of {products.length} tools
+            {searchQuery && <> matching &quot;{searchQuery}&quot;</>}
+          </div>
         </div>
       </section>
 
       <section style={{ padding: '40px 0 100px' }}>
         <div className="container">
+          {filtered.length === 0 ? (
+            <div style={{
+              textAlign: 'center',
+              padding: '80px 20px',
+              color: 'var(--text-muted)',
+            }}>
+              <Search size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
+              <p style={{ fontSize: '18px', marginBottom: '8px', color: 'var(--text-secondary)' }}>
+                No tools found
+              </p>
+              <p style={{ fontSize: '14px' }}>
+                Try a different search term or category
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-3">
             {filtered.map((product, index) => (
               <motion.div
@@ -681,6 +768,7 @@ export default function ProductsPage() {
               </motion.div>
             ))}
           </div>
+          )}
         </div>
       </section>
 
