@@ -7,7 +7,7 @@ const ctaOptions = [
   {
     icon: <Users size={24} />,
     title: 'Join Community',
-    description: 'Connect with 12,000+ researchers and engineers',
+    description: 'Connect with researchers and engineers around the world',
     href: '/community',
     color: 'var(--accent-primary)',
   },
